@@ -1,4 +1,23 @@
-# STM32 box firmware (not started)
+# STM32 box firmware
+
+## Status
+- ✅ `drivers/skywatcher/` — portable C driver for the Sky-Watcher motor-controller
+  protocol (codec, rate maths, command layer over an injected transport: single-wire
+  echo handling, DROP line, retries, stop-before-mode-change, GoTo, rate moves,
+  emergency stop). Tested on the host against a **simulated MC006 board** with fault
+  injection (lost/garbage replies, echo mismatch, transport errors, byte-trickle).
+- ⏳ STM32Cube project, USART half-duplex transport, USB (TinyUSB), ESP32 link — needs the board.
+
+```bash
+make test       # build + run host tests
+make coverage   # 100 % line + branch gate (gcovr), HTML in build/host/coverage.html
+make sanitize   # ASan + UBSan run
+```
+
+> CPR / timer values in the simulator are placeholders; replace with the real MC006
+> replies (`:a1 :a2 :b1 :g1`) recorded during M0.
+
+## Plan
 
 Planned per [ADR 0002](../../docs/90-decisions/0002-project-choices.md):
 **C + STM32Cube HAL + FreeRTOS + TinyUSB**, first board **WeAct Black Pill

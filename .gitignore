@@ -6,3 +6,4 @@ coverage/
 test-results/
 playwright-report/
 coverage-e2e/
+firmware/stm32/build/

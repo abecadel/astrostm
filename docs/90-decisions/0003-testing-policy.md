@@ -31,10 +31,11 @@
      controls, denied clipboard, spoofed relay messages).
 3. **Firmware ↔ app sync tests**: shared constants (BLE UUIDs, embedded
    relay page) are asserted by tests so they can't drift.
-4. **Firmware (C, from M1):** drivers and protocol code are written to compile
-   on the host and get **host-side unit tests with 100 % line/branch coverage**
-   (Unity/CMock or similar + gcov/lcov) plus HIL smoke tests on real hardware
-   when available. Hardware abstraction (HAL calls) sits behind thin interfaces
+4. **Firmware (C):** drivers and protocol code compile on the host and get
+   **host-side unit tests with a 100 % line + branch gate** (`make -C firmware/stm32
+   coverage`, gcovr) plus an **ASan/UBSan** run, and HIL smoke tests on real hardware
+   when available. Mount protocols are tested against simulated controllers with
+   fault injection. Hardware abstraction (HAL calls) sits behind thin interfaces
    so it can be faked.
 5. Pages deploys only after coverage + e2e pass.
 

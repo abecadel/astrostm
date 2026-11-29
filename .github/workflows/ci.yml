@@ -21,6 +21,14 @@ jobs:
         with:
           name: coverage
           path: coverage/
+  firmware:
+    name: Firmware host tests (100% line+branch gate, ASan/UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install gcovr
+      - run: make -C firmware/stm32 coverage
+      - run: make -C firmware/stm32 sanitize
   e2e:
     name: End-to-end (Playwright, desktop + mobile) + e2e coverage gate
     runs-on: ubuntu-latest
