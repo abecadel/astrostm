@@ -12,7 +12,8 @@
 5. **App**: device-served web UI first, then Capacitor/Flutter native? Or native
    from day one? See [phone app tech](../50-architecture/phone-app-tech.md).
 6. **Firmware stack**: STM32Cube + FreeRTOS (C/C++) vs Rust Embassy.
-7. Commercial intent? (Affects Gaia-derived data, Cedar-Detect FSL license.)
+7. MCP: start with cloud planning MCP (Phase 0) or local bridge first?
+8. Commercial intent? (Affects Gaia-derived data, Cedar-Detect FSL license.)
 
 ## Facts to check on real hardware
 1. Discovery HC version (Utility → Show Info): V3 or V4, firmware number.

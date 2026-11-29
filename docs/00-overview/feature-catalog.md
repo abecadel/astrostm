@@ -51,3 +51,8 @@ what hardware it needs, and a rough effort estimate (S/M/L/XL).
 | **Misc** |||||
 | 36 | Dew heater control, power/voltage telemetry | D C | MOSFET, INA219 | S | EAGLE idea |
 | 37 | OTA firmware update; Web-Serial flashing | D C | | M | |
+| **AI / MCP** |||||
+| 38 | Cloud planning MCP (read-only: conditions, targets, events, log) | — | backend | M | [mcp](../60-companion-app/mcp-integration.md) |
+| 39 | Local MCP bridge (MCPB for Claude Desktop, Claude Code, LM Studio offline) | D C | laptop/Pi | M | |
+| 40 | Cloud relay for remote control from claude.ai / ChatGPT with phone approval | D C | backend + app | L | |
+| 41 | Firmware Sun-avoidance + slew limits (needed regardless of AI) | D C | box | S–M | |

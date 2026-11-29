@@ -46,8 +46,8 @@ Open app
   visual ↔ imaging.
 - **Telescope** is a status chip/sheet (connection, alignment, park, limits,
   manual pad) reachable everywhere, not a tab.
-- **MCP / AI assistants:** see [mcp-integration.md](mcp-integration.md)
-  (research pending).
+- **MCP / AI assistants** (Claude, ChatGPT, …): cloud planning MCP + device
+  control via local bridge / relay — see [mcp-integration.md](mcp-integration.md).
 
 ## Platform & stack (preliminary)
 - **Native shell:** Flutter + `maplibre_gl`, or React Native + MapLibre

@@ -23,6 +23,8 @@ open app
   → log the observation
 ```
 
+6. **MCP support** so it works with ChatGPT, Claude and other assistants
+   → [mcp-integration.md](mcp-integration.md).
 5. Integrates with the astrostm mount controller (location/time sync, send
    targets/plans).
 
