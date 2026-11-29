@@ -1,41 +1,41 @@
 import { BaseTransport } from "./types.js";
 
 /* Minimal Web Serial typings. */
-interface Port {
-  open(o: { baudRate: number }): Promise<void>; close(): Promise<void>;
-  readable: ReadableStream<Uint8Array> | null; writable: WritableStream<Uint8Array> | null;
+export interface SerialPortLike {
+  open(o: { baudRate: number }): Promise<void>;
+  close(): Promise<void>;
+  readable: ReadableStream<Uint8Array> | null;
+  writable: WritableStream<Uint8Array> | null;
 }
 
 /** Web Serial (desktop Chrome/Edge; Android only for some devices). Talks to a CDC-ACM port. */
 export class WebSerialTransport extends BaseTransport {
   readonly name = "Web Serial";
-  private port?: Port;
+  private port?: SerialPortLike;
   private reader?: ReadableStreamDefaultReader<Uint8Array>;
 
   constructor(private baudRate = 115200) { super(); }
 
   async connect() {
-    const serial = (navigator as unknown as { serial: { requestPort(): Promise<Port> } }).serial;
+    const serial = (navigator as unknown as { serial: { requestPort(): Promise<SerialPortLike> } }).serial;
     this.port = await serial.requestPort();
     await this.port.open({ baudRate: this.baudRate });
-    this.readLoop();
+    void this.readLoop(this.port.readable!);
   }
 
-  private async readLoop() {
-    while (this.port?.readable) {
-      this.reader = this.port.readable.getReader();
-      try {
-        for (;;) {
-          const { value, done } = await this.reader.read();
-          if (done) break;
-          if (value) this.onData(value);
-        }
-      } catch (e) {
-        this.onClose(`serial read ended: ${(e as Error).message}`);
-        break;
-      } finally {
-        this.reader.releaseLock();
+  private async readLoop(readable: ReadableStream<Uint8Array>) {
+    const reader = (this.reader = readable.getReader());
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        this.onData(value);
       }
+      this.onClose("serial stream ended");
+    } catch (e) {
+      this.onClose(`serial read ended: ${(e as Error).message}`);
+    } finally {
+      reader.releaseLock();
     }
   }
 

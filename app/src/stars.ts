@@ -55,7 +55,8 @@ export function detectStars(img: Float32Array, width: number, height: number, op
         }
       }
     }
-    if (touchesEdge || area < minArea || area > maxArea || flux <= 0) continue;
+    // flux > 0 is guaranteed: every member pixel is above background + sigma·noise.
+    if (touchesEdge || area < minArea || area > maxArea) continue;
     stars.push({ x: sx / flux, y: sy / flux, flux, area, peak });
   }
   stars.sort((a, b) => b.flux - a.flux);

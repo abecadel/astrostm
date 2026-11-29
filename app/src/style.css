@@ -24,3 +24,7 @@ pre { white-space:pre-wrap; word-break:break-word; font-size:12px; max-height:32
 video, canvas { width:100%; max-height:60vh; object-fit:contain; background:#000; border-radius:8px; }
 .ok { color:var(--ok); } .bad { color:var(--bad); }
 table { border-collapse:collapse; width:100%; font-size:14px; } td, th { text-align:left; padding:4px 6px; border-bottom:1px solid #222; }
+/* Wide content (capability tables, logs) scrolls inside its card instead of widening the page on phones. */
+section { overflow-x: auto; }
+td input, td select { max-width: 120px; }
+code { word-break: break-all; }

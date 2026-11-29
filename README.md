@@ -21,7 +21,7 @@ Targets: **Sky-Watcher Star Discovery 150P** (old non-WiFi, MC006) and
 | **40 Features** | [Calibration & alignment](docs/40-features/calibration-and-alignment.md) · [Smart-telescope (Seestar-like) concept](docs/40-features/smart-telescope-concept.md) · [Phone-camera calibration](docs/40-features/phone-camera-calibration.md) |
 | **50 Architecture** | **[STM32 + phone + static hosting](docs/50-architecture/static-phone-architecture.md)** · [Embedded options](docs/50-architecture/embedded-options.md) · [Phone app tech (PWA vs native)](docs/50-architecture/phone-app-tech.md) |
 | **60 Companion app** | [Requirements](docs/60-companion-app/requirements.md) · **[Sky map — "Google Maps of the sky"](docs/60-companion-app/sky-map.md)** · [App concept & MVP](docs/60-companion-app/app-concept.md) · [Guided observing & seasonal events](docs/60-companion-app/observing-and-events.md) · [Earth map: dark sites & data](docs/60-companion-app/maps-and-sky.md) · [MCP / AI assistants](docs/60-companion-app/mcp-integration.md) |
-| **90 Decisions** | [ADR log](docs/90-decisions/README.md) · [0001 platform constraints](docs/90-decisions/0001-platform-constraints.md) |
+| **90 Decisions** | [ADR log](docs/90-decisions/README.md) · [0001 platform constraints](docs/90-decisions/0001-platform-constraints.md) · [0002 project choices](docs/90-decisions/0002-project-choices.md) · [0003 testing policy](docs/90-decisions/0003-testing-policy.md) |
 
 ## Code (early)
 
@@ -31,13 +31,18 @@ Targets: **Sky-Watcher Star Discovery 150P** (old non-WiFi, MC006) and
 | `packages/protocol/` | shared link framing: COBS + CRC-16, frame codec, BLE UUIDs (tested) |
 | `firmware/esp32c3/link-test/` | throwaway ESP32-C3 echo firmware + iOS relay page for the link test |
 | `firmware/stm32/` | box firmware (M1, not started) |
+| `e2e/` | Playwright end-to-end tests, helper echo/relay servers, device mocks |
 
 ```bash
 npm install
-npm test          # protocol + star-detector unit tests
+npm test          # unit tests
+npm run coverage  # unit tests with the 100 % coverage gate
+npm run e2e       # Playwright end-to-end (desktop + mobile emulation)
 npm run dev       # http://localhost:5173/astrostm/
 npm run build     # app/dist (deployed by .github/workflows/pages.yml from main)
 ```
+
+Testing policy ([ADR 0003](docs/90-decisions/0003-testing-policy.md)): **100 % unit coverage gate + required e2e tests**, enforced in CI.
 
 Licence: [MIT](LICENSE).
 

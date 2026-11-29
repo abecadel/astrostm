@@ -33,7 +33,8 @@ describe("COBS", () => {
 
   it("rejects malformed input", () => {
     expect(() => cobsDecode(bytes(0x05, 0x11))).toThrow();
-    expect(() => cobsDecode(bytes(0x02, 0x00))).toThrow();
+    expect(() => cobsDecode(bytes(0x02, 0x00))).toThrow("zero byte inside block");
+    expect(() => cobsDecode(bytes(0x01, 0x00))).toThrow("unexpected zero byte");
   });
 });
 
@@ -68,5 +69,31 @@ describe("frames", () => {
     expect(frames.map((f) => f.seq)).toEqual([1, 2]);
     expect(frames[1]!.payload.length).toBe(300);
     expect(errors.length).toBe(1);
+  });
+});
+
+describe("edge cases", () => {
+  it("COBS decodes a full 0xFF block followed by more data", () => {
+    const data = Uint8Array.from([...Array.from({ length: 254 }, () => 7), 0, 9]);
+    expect([...cobsDecode(cobsEncode(data))]).toEqual([...data]);
+  });
+
+  it("encodeFrame honours an explicit version; decodeFrame rejects short frames", () => {
+    const f = decodeFrame(encodeFrame({ version: 9, seq: 300, type: 0x1ff, payload: new Uint8Array() }).subarray(0, -1));
+    expect(f).toMatchObject({ version: 9, seq: 300 & 0xff, type: 0xff });
+    expect(() => decodeFrame(cobsEncode(Uint8Array.from([1, 2, 3])))).toThrow("frame too short");
+  });
+
+  it("FrameDecoder resyncs after an over-long frame and works without an error handler", () => {
+    const frames: Frame[] = [];
+    const errors: Error[] = [];
+    const dec = new FrameDecoder((f) => frames.push(f), (e) => errors.push(e), 8);
+    dec.push(new Uint8Array(20).fill(1));
+    dec.push(Uint8Array.from([0, ...encodeFrame({ seq: 4, type: MsgType.Ack, payload: new Uint8Array() })]));
+    expect(errors.map((e) => e.message)).toContain("frame too long, resyncing");
+    expect(frames.map((f) => f.seq)).toEqual([4]);
+
+    const quiet = new FrameDecoder(() => {});
+    expect(() => quiet.push(Uint8Array.from([5, 1, 2, 0]))).not.toThrow();
   });
 });

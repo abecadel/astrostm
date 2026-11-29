@@ -2,16 +2,26 @@
   "name": "astrostm",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "app"],
+  "workspaces": [
+    "packages/*",
+    "app"
+  ],
   "scripts": {
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/protocol && tsc -p app"
+    "typecheck": "tsc -p packages/protocol && tsc -p app && tsc -p e2e",
+    "coverage": "vitest run --coverage",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/ws": "^8.18.2",
+    "@vitest/coverage-v8": "^2.1.9",
+    "jsdom": "^25.0.1",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "ws": "^8.23.1"
   }
 }

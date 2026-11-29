@@ -8,13 +8,15 @@
 <p>Keep this tab open and switch back to the astrostm app.</p>
 <script>
 const s = document.getElementById('s');
-const appOrigin = new URLSearchParams(location.search).get('origin');
+const params = new URLSearchParams(location.search);
+const appOrigin = params.get('origin');
+const wsPort = Number(params.get('wsport')) || 81;
 const allowed = ['https://abecadel.github.io', 'http://localhost:5173', 'http://localhost:4173'];
 if (!appOrigin || !allowed.includes(appOrigin) || !window.opener) {
   s.textContent = 'Open this page from the astrostm app.';
 } else {
   const post = (m, t) => window.opener.postMessage(Object.assign({ astrostm: 'relay' }, m), appOrigin, t);
-  const ws = new WebSocket('ws://' + location.hostname + ':81/');
+  const ws = new WebSocket('ws://' + location.hostname + ':' + wsPort + '/');
   ws.binaryType = 'arraybuffer';
   ws.onopen = () => { s.textContent = 'connected'; post({ type: 'open' }); };
   ws.onclose = (e) => { s.textContent = 'closed'; post({ type: 'close', reason: 'ws ' + e.code }); };

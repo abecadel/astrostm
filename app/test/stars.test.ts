@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectStars } from "./stars.js";
+import { detectStars } from "../src/stars.js";
 
 function synth(w: number, h: number, stars: { x: number; y: number; a: number }[], noise = 2, seed = 1) {
   let s = seed;
@@ -41,5 +41,36 @@ describe("detectStars", () => {
   it("finds nothing in pure noise", () => {
     const res = detectStars(synth(200, 150, []), 200, 150);
     expect(res.stars.length).toBe(0);
+  });
+});
+
+import { accumulateLuma, estimateBackground } from "../src/stars.js";
+
+describe("detectStars edge cases", () => {
+  it("rejects stars touching the border and oversized blobs, and caps the count", () => {
+    const w = 120, h = 80;
+    const img = synth(w, h, [{ x: 0.5, y: 40, a: 300 }, { x: 60, y: 0.2, a: 300 }]);
+    for (let y = 30; y < 60; y++) for (let x = 70; x < 100; x++) img[y * w + x] = 1000; // 900-px blob
+    expect(detectStars(img, w, h).stars.length).toBe(0);
+
+    const many = synth(200, 200, Array.from({ length: 9 }, (_, i) => ({ x: 20 + (i % 3) * 60, y: 20 + Math.floor(i / 3) * 60, a: 100 + i })));
+    expect(detectStars(many, 200, 200, { maxStars: 4 }).stars.length).toBe(4);
+  });
+});
+
+describe("estimateBackground", () => {
+  it("handles empty and flat images", () => {
+    expect(estimateBackground(new Float32Array(0))).toEqual({ background: 0, noise: 1e-6 });
+    expect(estimateBackground(new Float32Array(100).fill(7))).toEqual({ background: 7, noise: 1e-6 });
+  });
+});
+
+describe("accumulateLuma", () => {
+  it("adds Rec.709 luminance", () => {
+    const acc = new Float32Array(2);
+    accumulateLuma(acc, Uint8ClampedArray.from([255, 0, 0, 255, 0, 0, 255, 255]));
+    accumulateLuma(acc, Uint8ClampedArray.from([255, 0, 0, 255, 0, 0, 255, 255]));
+    expect(acc[0]).toBeCloseTo(2 * 0.2126 * 255, 3);
+    expect(acc[1]).toBeCloseTo(2 * 0.0722 * 255, 3);
   });
 });

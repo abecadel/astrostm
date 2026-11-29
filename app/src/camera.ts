@@ -1,265 +1,315 @@
 import { $, initNightMode } from "./ui.js";
 import { accumulateLuma, detectStars, type DetectResult } from "./stars.js";
 
-initNightMode();
+export type Caps = Record<string, unknown>;
+export type RangeCap = { min: number; max: number; step?: number };
 
-type Caps = Record<string, unknown>;
-type RangeCap = { min: number; max: number; step?: number };
-
-const video = $<HTMLVideoElement>("#video");
-const canvas = $<HTMLCanvasElement>("#canvas");
-const controls = $("#controls");
-const reportEl = $("#report");
-let stream: MediaStream | null = null;
-let track: MediaStreamTrack | null = null;
-
-const report: Record<string, unknown> = {
-  tool: "astrostm camera diagnostics v1",
-  userAgent: navigator.userAgent,
-  time: new Date().toISOString(),
-  supportedConstraints: navigator.mediaDevices?.getSupportedConstraints?.() ?? null,
-  imageCapture: "ImageCapture" in window,
-  runs: [] as unknown[],
-};
-const renderReport = () => (reportEl.textContent = JSON.stringify(report, null, 2));
-renderReport();
-
-const isRange = (v: unknown): v is RangeCap =>
+export const isRange = (v: unknown): v is RangeCap =>
   typeof v === "object" && v !== null && "min" in v && "max" in v;
 
-async function listDevices() {
-  const sel = $<HTMLSelectElement>("#device");
-  const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
-  sel.length = 1;
-  for (const d of devices) {
-    const o = document.createElement("option");
-    o.value = d.deviceId;
-    o.textContent = d.label || `camera ${sel.length}`;
-    sel.appendChild(o);
-  }
-  report.devices = devices.map((d) => d.label);
-}
-
-async function start() {
-  stop();
-  const [w, h] = $<HTMLSelectElement>("#res").value.split("x").map(Number);
-  const deviceId = $<HTMLSelectElement>("#device").value;
-  const video_: MediaTrackConstraints = { width: { ideal: w }, height: { ideal: h } };
-  if (deviceId) video_.deviceId = { exact: deviceId };
-  else video_.facingMode = { ideal: "environment" };
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: video_, audio: false });
-  } catch (e) {
-    controls.textContent = `getUserMedia failed: ${(e as Error).message}`;
-    return;
-  }
-  track = stream.getVideoTracks()[0] ?? null;
-  video.srcObject = stream;
-  await video.play();
-  await listDevices();
-  for (const id of ["#stop", "#capture", "#astro"]) $<HTMLButtonElement>(id).disabled = false;
-  $<HTMLButtonElement>("#photo").disabled = !("ImageCapture" in window);
-  $<HTMLButtonElement>("#start").disabled = true;
-  renderControls();
-}
-
-function stop() {
-  stream?.getTracks().forEach((t) => t.stop());
-  stream = null;
-  track = null;
-  $<HTMLButtonElement>("#start").disabled = false;
-  for (const id of ["#stop", "#capture", "#astro", "#photo"]) $<HTMLButtonElement>(id).disabled = true;
-}
-
-const INTERESTING = ["exposureMode", "exposureTime", "exposureCompensation", "iso", "focusMode",
+/** Controls shown in the diagnostics table, in order. */
+export const INTERESTING = ["exposureMode", "exposureTime", "exposureCompensation", "iso", "focusMode",
   "focusDistance", "whiteBalanceMode", "colorTemperature", "zoom", "frameRate", "width", "height", "torch"];
 
-function renderControls() {
-  if (!track) return;
-  const caps = (track.getCapabilities?.() ?? {}) as Caps;
-  const settings = track.getSettings() as Caps;
-  report.capabilities = caps;
-  report.settings = settings;
-  renderReport();
-  controls.innerHTML = "";
-  const table = document.createElement("table");
-  table.innerHTML = "<tr><th>Control</th><th>Range / options</th><th>Current</th><th>Set</th></tr>";
-  for (const key of INTERESTING) {
-    const cap = caps[key];
-    const tr = document.createElement("tr");
-    const has = cap !== undefined;
-    tr.innerHTML = `<td>${key}</td><td class="${has ? "ok" : "bad"}">${
-      !has ? "not exposed" : isRange(cap) ? `${cap.min} … ${cap.max}${cap.step ? ` (step ${cap.step})` : ""}` : JSON.stringify(cap)
-    }</td><td>${settings[key] ?? "—"}</td>`;
-    const td = document.createElement("td");
-    if (has && key !== "width" && key !== "height") {
-      if (Array.isArray(cap)) {
-        const sel = document.createElement("select");
-        for (const v of cap) sel.add(new Option(String(v), String(v), false, settings[key] === v));
-        sel.onchange = () => apply({ [key]: sel.value });
-        td.appendChild(sel);
-      } else if (isRange(cap)) {
-        const inp = document.createElement("input");
-        inp.type = "number"; inp.min = String(cap.min); inp.max = String(cap.max);
-        inp.step = String(cap.step ?? "any"); inp.value = String(settings[key] ?? cap.max);
-        inp.style.width = "110px";
-        inp.onchange = () => apply(manualFor(key, Number(inp.value)));
-        td.appendChild(inp);
-      } else if (typeof cap === "boolean") {
-        const b = document.createElement("button");
-        b.textContent = "toggle";
-        b.onclick = () => apply({ [key]: !settings[key] });
-        td.appendChild(b);
-      }
-    }
-    tr.appendChild(td);
-    table.appendChild(tr);
-  }
-  controls.appendChild(table);
-  if (caps.exposureTime === undefined) {
-    const p = document.createElement("p");
-    p.className = "bad";
-    p.textContent = "No manual exposure in this browser → plate solving will rely on bright stars only (expected on iOS Safari).";
-    controls.appendChild(p);
-  }
-}
-
-/** Manual value constraints need the matching *Mode set to manual first (Chrome requires separate calls). */
-function manualFor(key: string, value: number): Caps {
+/** Manual value constraints need the matching *Mode set to manual first. */
+export function manualFor(key: string, value: number): Caps {
   if (key === "exposureTime" || key === "iso") return { exposureMode: "manual", [key]: value };
   if (key === "focusDistance") return { focusMode: "manual", focusDistance: value };
   return { [key]: value };
 }
 
-async function apply(c: Caps) {
-  if (!track) return;
-  const log: unknown[] = [];
-  // Apply mode keys first, then values, as separate calls (Chrome quirk).
-  const modes = Object.fromEntries(Object.entries(c).filter(([k]) => k.endsWith("Mode")));
-  const values = Object.fromEntries(Object.entries(c).filter(([k]) => !k.endsWith("Mode")));
-  for (const part of [modes, values]) {
-    if (!Object.keys(part).length) continue;
-    try {
-      await track.applyConstraints({ advanced: [part as MediaTrackConstraintSet] });
-      log.push({ applied: part });
-    } catch (e) {
-      log.push({ failed: part, error: (e as Error).message });
-    }
-  }
-  (report.applyLog = (report.applyLog as unknown[] | undefined) ?? []).push(...log);
-  renderControls();
-}
+const supportsManual = (v: unknown) => Array.isArray(v) && v.includes("manual");
 
-async function astroPreset() {
-  if (!track) return;
-  const caps = (track.getCapabilities?.() ?? {}) as Caps;
+/** "Night sky" preset: longest exposure, highest ISO, focus at infinity — whatever the browser allows. */
+export function astroPresetFor(caps: Caps): Caps {
   const c: Caps = {};
-  if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes("manual")) c.exposureMode = "manual";
+  if (supportsManual(caps.exposureMode)) c.exposureMode = "manual";
   if (isRange(caps.exposureTime)) c.exposureTime = caps.exposureTime.max;
   if (isRange(caps.iso)) c.iso = caps.iso.max;
-  if (Array.isArray(caps.focusMode) && caps.focusMode.includes("manual")) c.focusMode = "manual";
-  if (isRange(caps.focusDistance)) c.focusDistance = caps.focusDistance.min; // 0 = infinity on most devices
-  if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes("manual")) c.whiteBalanceMode = "manual";
-  if (!Object.keys(c).length) {
-    controls.insertAdjacentHTML("beforeend", `<p class="bad">No manual controls available to apply.</p>`);
-    return;
-  }
-  await apply(c);
+  if (supportsManual(caps.focusMode)) c.focusMode = "manual";
+  if (isRange(caps.focusDistance)) c.focusDistance = caps.focusDistance.min; // 0 ≈ infinity on most devices
+  if (supportsManual(caps.whiteBalanceMode)) c.whiteBalanceMode = "manual";
+  return c;
 }
 
-function analyze(acc: Float32Array, w: number, h: number, frames: number, source: string) {
-  const sigma = Number($<HTMLInputElement>("#sigma").value) || 5;
-  const t0 = performance.now();
-  const res: DetectResult = detectStars(acc, w, h, { sigma });
-  const ms = performance.now() - t0;
-  draw(acc, w, h, res);
-  const summary = {
-    source, frames, width: w, height: h, sigma, stars: res.stars.length,
-    background: +res.background.toFixed(2), noise: +res.noise.toFixed(3), detectMs: Math.round(ms),
-    settings: track?.getSettings(), time: new Date().toISOString(),
-  };
-  (report.runs as unknown[]).push(summary);
-  renderReport();
-  const verdict = res.stars.length >= 10 ? `<span class="ok">enough for a wide-field solve (≥10)</span>`
-    : res.stars.length >= 5 ? `<span>marginal (5–9)</span>` : `<span class="bad">too few (&lt;5)</span>`;
-  $("#result").innerHTML = `${res.stars.length} stars detected from ${frames} frame(s) at ${w}×${h} — ${verdict}. Detection took ${Math.round(ms)} ms.`;
+/** Split constraints into mode keys and value keys (Chrome needs separate applyConstraints calls). */
+export function splitModes(c: Caps): [Caps, Caps] {
+  const modes: Caps = {}, values: Caps = {};
+  for (const [k, v] of Object.entries(c)) (k.endsWith("Mode") ? modes : values)[k] = v;
+  return [modes, values];
 }
 
-function draw(acc: Float32Array, w: number, h: number, res: DetectResult) {
-  canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
-  const img = ctx.createImageData(w, h);
-  // simple stretch: background -> 0, background + 25σ -> 255
-  const lo = res.background, hi = res.background + 25 * res.noise;
+export function describeCap(cap: unknown): string {
+  if (cap === undefined) return "not exposed";
+  if (isRange(cap)) return `${cap.min} … ${cap.max}${cap.step ? ` (step ${cap.step})` : ""}`;
+  return JSON.stringify(cap);
+}
+
+export function verdict(n: number): string {
+  if (n >= 10) return `<span class="ok">enough for a wide-field solve (≥10)</span>`;
+  if (n >= 5) return `<span>marginal (5–9)</span>`;
+  return `<span class="bad">too few (&lt;5)</span>`;
+}
+
+/** Linear stretch background → 0, background + 25σ → 255 into RGBA. */
+export function stretchToRgba(acc: Float32Array, res: DetectResult, out: Uint8ClampedArray): void {
+  const lo = res.background, span = 25 * res.noise;
   for (let i = 0, j = 0; i < acc.length; i++, j += 4) {
-    const v = Math.max(0, Math.min(255, ((acc[i]! - lo) / (hi - lo)) * 255));
-    img.data[j] = img.data[j + 1] = img.data[j + 2] = v;
-    img.data[j + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  ctx.strokeStyle = "#4cc38a";
-  ctx.lineWidth = Math.max(1, w / 800);
-  for (const s of res.stars) {
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, Math.max(6, Math.sqrt(s.area) * 2), 0, Math.PI * 2);
-    ctx.stroke();
+    const v = ((acc[i]! - lo) / span) * 255;
+    out[j] = out[j + 1] = out[j + 2] = v; // Uint8ClampedArray clamps to 0..255
+    out[j + 3] = 255;
   }
 }
 
-async function stackFrames() {
-  if (!track) return;
-  const n = Math.max(1, Math.min(120, Number($<HTMLInputElement>("#frames").value) || 1));
-  const w = video.videoWidth, h = video.videoHeight;
-  const off = new OffscreenCanvas(w, h);
-  const ctx = off.getContext("2d", { willReadFrequently: true })!;
-  const acc = new Float32Array(w * h);
-  const btn = $<HTMLButtonElement>("#capture");
-  btn.disabled = true;
+type VideoWithRvfc = HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => void };
+type ImageCaptureCtor = new (t: MediaStreamTrack) => { takePhoto(): Promise<Blob> };
+
+export interface CameraPage {
+  report: Record<string, unknown>;
+  start(): Promise<void>;
+  stop(): void;
+  apply(c: Caps): Promise<void>;
+  astroPreset(): Promise<void>;
+  stackFrames(): Promise<void>;
+  photo(): Promise<void>;
+  copyReport(): Promise<void>;
+}
+
+export function initCameraPage(): CameraPage {
+  initNightMode();
+  const video = $<VideoWithRvfc>("#video");
+  const canvas = $<HTMLCanvasElement>("#canvas");
+  const controls = $("#controls");
+  const reportEl = $("#report");
+  const result = $("#result");
+  const btn = (id: string) => $<HTMLButtonElement>(id);
+  let stream: MediaStream | null = null;
+  let track: MediaStreamTrack | null = null;
+  const ImageCapture = (window as unknown as { ImageCapture?: ImageCaptureCtor }).ImageCapture;
+
+  const runs: unknown[] = [];
+  const applyLog: unknown[] = [];
+  const report: Record<string, unknown> = {
+    tool: "astrostm camera diagnostics v1",
+    userAgent: navigator.userAgent,
+    time: new Date().toISOString(),
+    supportedConstraints: navigator.mediaDevices?.getSupportedConstraints?.() ?? null,
+    imageCapture: !!ImageCapture,
+    runs,
+    applyLog,
+  };
+  const renderReport = () => (reportEl.textContent = JSON.stringify(report, null, 2));
+  renderReport();
+
+  const setRunning = (on: boolean) => {
+    btn("#start").disabled = on;
+    for (const id of ["#stop", "#capture", "#astro"]) btn(id).disabled = !on;
+    btn("#photo").disabled = !on || !ImageCapture;
+  };
+
+  async function listDevices() {
+    const sel = $<HTMLSelectElement>("#device");
+    const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+    sel.length = 1;
+    for (const d of devices) sel.add(new Option(d.label || `camera ${sel.length}`, d.deviceId));
+    report.devices = devices.map((d) => d.label);
+  }
+
+  async function start() {
+    stop();
+    const [w, h] = $<HTMLSelectElement>("#res").value.split("x").map(Number);
+    const deviceId = $<HTMLSelectElement>("#device").value;
+    const constraints: MediaTrackConstraints = { width: { ideal: w }, height: { ideal: h } };
+    if (deviceId) constraints.deviceId = { exact: deviceId };
+    else constraints.facingMode = { ideal: "environment" };
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+    } catch (e) {
+      controls.textContent = `getUserMedia failed: ${(e as Error).message}`;
+      return;
+    }
+    track = stream.getVideoTracks()[0]!;
+    video.srcObject = stream;
+    await video.play();
+    await listDevices();
+    setRunning(true);
+    renderControls();
+  }
+
+  function stop() {
+    stream?.getTracks().forEach((t) => t.stop());
+    stream = null;
+    track = null;
+    setRunning(false);
+  }
+
+  function controlInput(key: string, cap: unknown, current: unknown): HTMLElement | null {
+    if (key === "width" || key === "height") return null;
+    if (Array.isArray(cap)) {
+      const sel = document.createElement("select");
+      for (const v of cap) sel.add(new Option(String(v), String(v), false, current === v));
+      sel.onchange = () => apply({ [key]: sel.value });
+      return sel;
+    }
+    if (isRange(cap)) {
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.min = String(cap.min);
+      inp.max = String(cap.max);
+      inp.step = String(cap.step ?? "any");
+      inp.value = String(current ?? cap.max);
+      inp.onchange = () => apply(manualFor(key, Number(inp.value)));
+      return inp;
+    }
+    if (typeof cap === "boolean") {
+      const b = document.createElement("button");
+      b.textContent = "toggle";
+      b.onclick = () => apply({ [key]: !current });
+      return b;
+    }
+    return null;
+  }
+
+  function renderControls() {
+    if (!track) return;
+    const caps = (track.getCapabilities?.() ?? {}) as Caps;
+    const settings = track.getSettings() as Caps;
+    report.capabilities = caps;
+    report.settings = settings;
+    renderReport();
+    controls.innerHTML = "";
+    const table = document.createElement("table");
+    table.innerHTML = "<tr><th>Control</th><th>Range / options</th><th>Current</th><th>Set</th></tr>";
+    for (const key of INTERESTING) {
+      const cap = caps[key];
+      const tr = table.insertRow();
+      tr.insertCell().textContent = key;
+      const range = tr.insertCell();
+      range.textContent = describeCap(cap);
+      range.className = cap === undefined ? "bad" : "ok";
+      tr.insertCell().textContent = String(settings[key] ?? "—");
+      const input = cap === undefined ? null : controlInput(key, cap, settings[key]);
+      const td = tr.insertCell();
+      if (input) td.appendChild(input);
+    }
+    controls.appendChild(table);
+    if (caps.exposureTime === undefined) {
+      controls.insertAdjacentHTML("beforeend",
+        `<p class="bad">No manual exposure in this browser → plate solving will rely on bright stars only (expected on iOS Safari).</p>`);
+    }
+  }
+
+  async function apply(c: Caps) {
+    if (!track) return;
+    for (const part of splitModes(c)) {
+      if (!Object.keys(part).length) continue;
+      try {
+        await track.applyConstraints({ advanced: [part as MediaTrackConstraintSet] });
+        applyLog.push({ applied: part });
+      } catch (e) {
+        applyLog.push({ failed: part, error: (e as Error).message });
+      }
+    }
+    renderControls();
+  }
+
+  async function astroPreset() {
+    if (!track) return;
+    const c = astroPresetFor((track.getCapabilities?.() ?? {}) as Caps);
+    if (!Object.keys(c).length) {
+      controls.insertAdjacentHTML("beforeend", `<p class="bad">No manual controls available to apply.</p>`);
+      return;
+    }
+    await apply(c);
+  }
+
+  function draw(acc: Float32Array, w: number, h: number, res: DetectResult) {
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d")!;
+    const img = ctx.createImageData(w, h);
+    stretchToRgba(acc, res, img.data);
+    ctx.putImageData(img, 0, 0);
+    ctx.strokeStyle = "#4cc38a";
+    ctx.lineWidth = Math.max(1, w / 800);
+    for (const s of res.stars) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, Math.max(6, Math.sqrt(s.area) * 2), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function analyze(acc: Float32Array, w: number, h: number, frames: number, source: string, settings: Caps) {
+    const sigma = Number($<HTMLInputElement>("#sigma").value) || 5;
+    const t0 = performance.now();
+    const res = detectStars(acc, w, h, { sigma });
+    const ms = Math.round(performance.now() - t0);
+    draw(acc, w, h, res);
+    runs.push({
+      source, frames, width: w, height: h, sigma, stars: res.stars.length,
+      background: +res.background.toFixed(2), noise: +res.noise.toFixed(3), detectMs: ms,
+      settings, time: new Date().toISOString(),
+    });
+    renderReport();
+    result.innerHTML = `${res.stars.length} stars detected from ${frames} frame(s) at ${w}×${h} — ${verdict(res.stars.length)}. Detection took ${ms} ms.`;
+  }
+
   const waitFrame = () =>
-    new Promise<void>((r) =>
-      "requestVideoFrameCallback" in video
-        ? (video as HTMLVideoElement & { requestVideoFrameCallback(cb: () => void): void }).requestVideoFrameCallback(() => r())
-        : setTimeout(r, 70),
-    );
-  for (let i = 0; i < n; i++) {
-    await waitFrame();
-    ctx.drawImage(video, 0, 0, w, h);
-    accumulateLuma(acc, ctx.getImageData(0, 0, w, h).data);
-    $("#result").textContent = `stacking ${i + 1}/${n}…`;
-  }
-  for (let i = 0; i < acc.length; i++) acc[i]! /= n;
-  btn.disabled = false;
-  analyze(acc, w, h, n, "video-stack");
-}
+    new Promise<void>((r) => (video.requestVideoFrameCallback ? video.requestVideoFrameCallback(() => r()) : setTimeout(r, 70)));
 
-async function photo() {
-  if (!track || !("ImageCapture" in window)) return;
-  try {
-    const IC = (window as unknown as { ImageCapture: new (t: MediaStreamTrack) => { takePhoto(): Promise<Blob> } }).ImageCapture;
-    const ic = new IC(track);
-    const blob: Blob = await ic.takePhoto();
-    const bmp = await createImageBitmap(blob);
-    const off = new OffscreenCanvas(bmp.width, bmp.height);
+  async function stackFrames() {
+    const t = track;
+    if (!t) return;
+    const n = Math.max(1, Math.min(120, Number($<HTMLInputElement>("#frames").value) || 1));
+    const w = video.videoWidth, h = video.videoHeight;
+    const off = new OffscreenCanvas(w, h);
     const ctx = off.getContext("2d", { willReadFrequently: true })!;
-    ctx.drawImage(bmp, 0, 0);
-    const acc = new Float32Array(bmp.width * bmp.height);
-    accumulateLuma(acc, ctx.getImageData(0, 0, bmp.width, bmp.height).data);
-    analyze(acc, bmp.width, bmp.height, 1, "takePhoto");
-  } catch (e) {
-    $("#result").textContent = `takePhoto failed: ${(e as Error).message}`;
+    const acc = new Float32Array(w * h);
+    btn("#capture").disabled = true;
+    for (let i = 0; i < n; i++) {
+      await waitFrame();
+      ctx.drawImage(video, 0, 0, w, h);
+      accumulateLuma(acc, ctx.getImageData(0, 0, w, h).data);
+      result.textContent = `stacking ${i + 1}/${n}…`;
+    }
+    for (let i = 0; i < acc.length; i++) acc[i]! /= n;
+    btn("#capture").disabled = false;
+    analyze(acc, w, h, n, "video-stack", t.getSettings() as Caps);
   }
-}
 
-$("#start").onclick = start;
-$("#stop").onclick = stop;
-$("#astro").onclick = astroPreset;
-$("#capture").onclick = stackFrames;
-$("#photo").onclick = photo;
-$("#copy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-    $("#copied").textContent = "copied";
-  } catch {
-    $("#copied").textContent = "clipboard blocked — select the text below";
+  async function photo() {
+    const t = track;
+    if (!t || !ImageCapture) return;
+    try {
+      const blob = await new ImageCapture(t).takePhoto();
+      const bmp = await createImageBitmap(blob);
+      const off = new OffscreenCanvas(bmp.width, bmp.height);
+      const ctx = off.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(bmp, 0, 0);
+      const acc = new Float32Array(bmp.width * bmp.height);
+      accumulateLuma(acc, ctx.getImageData(0, 0, bmp.width, bmp.height).data);
+      analyze(acc, bmp.width, bmp.height, 1, "takePhoto", t.getSettings() as Caps);
+    } catch (e) {
+      result.textContent = `takePhoto failed: ${(e as Error).message}`;
+    }
   }
-};
+
+  async function copyReport() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+      $("#copied").textContent = "copied";
+    } catch {
+      $("#copied").textContent = "clipboard blocked — select the text below";
+    }
+  }
+
+  btn("#start").onclick = start;
+  btn("#stop").onclick = stop;
+  btn("#astro").onclick = astroPreset;
+  btn("#capture").onclick = stackFrames;
+  btn("#photo").onclick = photo;
+  btn("#copy").onclick = copyReport;
+  setRunning(false);
+
+  return { report, start, stop, apply, astroPreset, stackFrames, photo, copyReport };
+}

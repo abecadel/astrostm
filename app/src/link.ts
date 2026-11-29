@@ -7,56 +7,82 @@ import { WebSerialTransport } from "./transports/webserial.js";
 import { WebSocketTransport } from "./transports/websocket.js";
 import { WebUsbTransport } from "./transports/webusb.js";
 
-initNightMode();
-const log = logTo($("#log"));
-const status = $("#status");
-const stats = $("#stats");
+export interface LinkTiming {
+  pingCount: number;
+  pingIntervalMs: number;
+  settleMs: number;
+  burstFrames: number;
+  burstTimeoutMs: number;
+}
+export const DEFAULT_TIMING: LinkTiming = { pingCount: 20, pingIntervalMs: 100, settleMs: 1000, burstFrames: 50, burstTimeoutMs: 15000 };
 
-const sup = support();
-$("#support").innerHTML = Object.entries(sup)
-  .map(([k, v]) => `<span class="${v ? "ok" : "bad"}">${v ? "✓" : "✗"} ${k}</span>`)
-  .join(" &nbsp; ") +
-  (/iPhone|iPad/.test(navigator.userAgent) ? `<p class="muted">iOS: Bluetooth/USB aren't available in Safari. Use the Wi-Fi relay, or the WebBLE extension / Bluefy browser.</p>` : "");
-
-let transport: Transport | null = null;
-const pending = new Map<number, number>(); // seq -> sent time
-let seq = 0;
-let rtts: number[] = [];
-let burstBytes = 0;
-
-const decoder = new FrameDecoder(onFrame, (e) => log(`frame error: ${e.message}`));
-
-function onFrame(f: Frame) {
-  const t0 = pending.get(f.seq);
-  if (t0 !== undefined) {
-    pending.delete(f.seq);
-    rtts.push(performance.now() - t0);
-  }
-  burstBytes += f.payload.length;
+/** Percentile of a non-empty sample (nearest-rank). */
+export function percentile(a: number[], p: number): number {
+  const s = [...a].sort((x, y) => x - y);
+  return s[Math.min(s.length - 1, Math.floor(p * s.length))]!;
 }
 
-function setConnected(t: Transport | null) {
-  transport = t;
-  status.textContent = t ? `connected via ${t.name}` : "disconnected";
-  status.className = t ? "ok" : "";
-  for (const id of ["#ping", "#burst", "#disconnect"]) $<HTMLButtonElement>(id).disabled = !t;
-}
-
-function make(kind: string): Transport {
+export function makeTransport(kind: string, wsUrl: string, relayUrl: string): Transport {
   switch (kind) {
     case "ble": return new BleTransport();
     case "usb": return new WebUsbTransport();
     case "serial": return new WebSerialTransport();
-    case "ws": return new WebSocketTransport($<HTMLInputElement>("#wsurl").value);
-    case "relay": return new RelayTransport($<HTMLInputElement>("#relayurl").value);
-    default: throw new Error(kind);
+    case "ws": return new WebSocketTransport(wsUrl);
+    case "relay": return new RelayTransport(relayUrl);
+    default: throw new Error(`unknown transport ${kind}`);
   }
 }
 
-document.querySelectorAll<HTMLButtonElement>("button[data-t]").forEach((b) => {
-  b.onclick = async () => {
+export interface LinkPage {
+  connect(kind: string): Promise<void>;
+  disconnect(): Promise<void>;
+  ping(): Promise<string>;
+  burst(): Promise<string>;
+  readonly transport: Transport | null;
+}
+
+export function initLinkPage(timing: LinkTiming = DEFAULT_TIMING): LinkPage {
+  initNightMode();
+  const log = logTo($("#log"));
+  const status = $("#status");
+  const stats = $("#stats");
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const sup = support();
+  $("#support").innerHTML =
+    Object.entries(sup).map(([k, v]) => `<span class="${v ? "ok" : "bad"}">${v ? "✓" : "✗"} ${k}</span>`).join(" &nbsp; ") +
+    (/iPhone|iPad/.test(navigator.userAgent)
+      ? `<p class="muted">iOS: Bluetooth/USB aren't available in Safari. Use the Wi-Fi relay, or the WebBLE extension / Bluefy browser.</p>`
+      : "");
+
+  let transport: Transport | null = null;
+  const pending = new Map<number, number>(); // seq -> sent time
+  let seq = 0;
+  let rtts: number[] = [];
+  let echoedBytes = 0;
+
+  const decoder = new FrameDecoder(
+    (f: Frame) => {
+      const t0 = pending.get(f.seq);
+      if (t0 !== undefined) {
+        pending.delete(f.seq);
+        rtts.push(performance.now() - t0);
+      }
+      echoedBytes += f.payload.length;
+    },
+    (e) => log(`frame error: ${e.message}`),
+  );
+
+  function setConnected(t: Transport | null) {
+    transport = t;
+    status.textContent = t ? `connected via ${t.name}` : "disconnected";
+    status.className = t ? "ok" : "";
+    for (const id of ["#ping", "#burst", "#disconnect"]) $<HTMLButtonElement>(id).disabled = !t;
+  }
+
+  async function connect(kind: string) {
     await transport?.close();
-    const t = make(b.dataset.t!);
+    const t = makeTransport(kind, $<HTMLInputElement>("#wsurl").value, $<HTMLInputElement>("#relayurl").value);
     t.onData = (d) => decoder.push(d);
     t.onClose = (r) => { log(r); setConnected(null); };
     status.textContent = `connecting via ${t.name}…`;
@@ -68,44 +94,59 @@ document.querySelectorAll<HTMLButtonElement>("button[data-t]").forEach((b) => {
       log(`connect failed (${t.name}): ${(e as Error).message}`);
       setConnected(null);
     }
-  };
-});
-
-$("#disconnect").onclick = async () => { await transport?.close(); setConnected(null); };
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const pct = (a: number[], p: number) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))] ?? NaN;
-
-$("#ping").onclick = async () => {
-  if (!transport) return;
-  rtts = [];
-  pending.clear();
-  for (let i = 0; i < 20; i++) {
-    const s = (seq = (seq + 1) & 0xff);
-    pending.set(s, performance.now());
-    await transport.send(encodeFrame({ seq: s, type: MsgType.Ping, payload: new Uint8Array([i]) }));
-    await sleep(100);
   }
-  await sleep(1000);
-  const lost = pending.size;
-  stats.textContent = rtts.length
-    ? `RTT median ${pct(rtts, 0.5).toFixed(1)} ms, p90 ${pct(rtts, 0.9).toFixed(1)} ms, max ${Math.max(...rtts).toFixed(1)} ms, lost ${lost}/20`
-    : `no replies (lost ${lost}/20) — is the echo firmware running?`;
-  log(stats.textContent);
-};
 
-$("#burst").onclick = async () => {
-  if (!transport) return;
-  burstBytes = 0;
-  const payload = new Uint8Array(200).map((_, i) => (i * 7 + 1) & 0xff);
-  const t0 = performance.now();
-  for (let i = 0; i < 50; i++) {
-    seq = (seq + 1) & 0xff;
-    await transport.send(encodeFrame({ seq, type: MsgType.Status, payload }));
+  async function disconnect() {
+    await transport?.close();
+    setConnected(null);
   }
-  const deadline = t0 + 15000;
-  while (burstBytes < 50 * 200 && performance.now() < deadline) await sleep(20);
-  const dt = (performance.now() - t0) / 1000;
-  stats.textContent = `echoed ${burstBytes} / ${50 * 200} payload bytes in ${dt.toFixed(2)} s → ${(burstBytes / dt / 1024).toFixed(1)} kB/s round-trip`;
-  log(stats.textContent);
-};
+
+  async function report(msg: string) {
+    stats.textContent = msg;
+    log(msg);
+    return msg;
+  }
+
+  async function ping(): Promise<string> {
+    const t = transport;
+    if (!t) return report("not connected");
+    rtts = [];
+    pending.clear();
+    for (let i = 0; i < timing.pingCount; i++) {
+      seq = (seq + 1) & 0xff;
+      pending.set(seq, performance.now());
+      await t.send(encodeFrame({ seq, type: MsgType.Ping, payload: new Uint8Array([i & 0xff]) }));
+      await sleep(timing.pingIntervalMs);
+    }
+    await sleep(timing.settleMs);
+    const lost = pending.size, n = timing.pingCount;
+    return report(rtts.length
+      ? `RTT median ${percentile(rtts, 0.5).toFixed(1)} ms, p90 ${percentile(rtts, 0.9).toFixed(1)} ms, max ${Math.max(...rtts).toFixed(1)} ms, lost ${lost}/${n}`
+      : `no replies (lost ${lost}/${n}) — is the echo firmware running?`);
+  }
+
+  async function burst(): Promise<string> {
+    const t = transport;
+    if (!t) return report("not connected");
+    echoedBytes = 0;
+    const payload = new Uint8Array(200).map((_, i) => (i * 7 + 1) & 0xff);
+    const expected = timing.burstFrames * payload.length;
+    const t0 = performance.now();
+    for (let i = 0; i < timing.burstFrames; i++) {
+      seq = (seq + 1) & 0xff;
+      await t.send(encodeFrame({ seq, type: MsgType.Status, payload }));
+    }
+    const deadline = t0 + timing.burstTimeoutMs;
+    while (echoedBytes < expected && performance.now() < deadline) await sleep(20);
+    const dt = Math.max(performance.now() - t0, 1) / 1000;
+    return report(`echoed ${echoedBytes} / ${expected} payload bytes in ${dt.toFixed(2)} s → ${(echoedBytes / dt / 1024).toFixed(1)} kB/s round-trip`);
+  }
+
+  document.querySelectorAll<HTMLButtonElement>("button[data-t]").forEach((b) => (b.onclick = () => connect(b.dataset.t!)));
+  $("#disconnect").onclick = disconnect;
+  $("#ping").onclick = ping;
+  $("#burst").onclick = burst;
+  setConnected(null);
+
+  return { connect, disconnect, ping, burst, get transport() { return transport; } };
+}
