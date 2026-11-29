@@ -4,6 +4,10 @@
 > sibling docs in this folder.
 
 1. A companion app that is **"Google Maps for astrophotography"**.
+   **Clarified:** this means a **sky map — "Google Maps of the sky"** (fluid
+   pan/zoom, layers, search, place pages, directions = star-hopping, "you are
+   here" = telescope pointing). An Earth map (dark sites, horizon, light
+   pollution) is secondary → [maps-and-sky.md](maps-and-sky.md).
 2. **Not only astrophotography** — equally for **visual observing through the
    telescope** (eyepiece).
 3. Includes **seasonal things** (meteor showers, eclipses, oppositions, comets,
