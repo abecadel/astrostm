@@ -165,5 +165,6 @@ reusable inspiration.
 ## Open uncertainties
 - ASIAIR Mini SoC; ASIAIR app protocol.
 - What SynMatrix AutoAlign actually does.
-- CEM25P command-set version (v2 vs v3), PEC commands, iPolar support.
+- ~~CEM25P command-set version~~ → resolved: v2.5, no serial PEC (see
+  [ioptron.md](../20-protocols/ioptron.md)). iPolar support still open.
 - Current OnStepX STM32 board support (check OnStep groups.io wiki).

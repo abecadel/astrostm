@@ -135,13 +135,13 @@ host-side unit tests.
   ~12–16 B/record → all fit in 1–2 MB QSPI flash.
 
 ## Electrical summary (details in 10-hardware)
-- **Discovery (old, no WiFi):** hand-controller port = TTL serial (TX/RX/GND/
-  12 V on RJ12/RJ45 — **level 3.3/5 V and half/full duplex unverified, measure
-  first**). Never apply RS-232 levels. Use 74LVC1T45 or FT (5 V tolerant) pins;
-  protect against 12 V.
-- **CEM25P:** RS-232 (RJ9 on 8408 hand controller / mount port), 9600 baud,
-  MAX3232; iOptron RS-232 Command Language v2.5/v3.10; ST-4 port.
-  Query `:MountInfo#`.
+- **Discovery (old, no WiFi, MC006):** mount RJ-12 HC port = **single-wire
+  half-duplex TTL** 9600 (+12 V on the same connector; level 3.3/5 V
+  unverified — measure). Never apply RS-232 levels. USART HDSEL + FT pin /
+  BSS138. See [connection guide](../10-hardware/connection-guide.md).
+- **CEM25P:** RS-232 on the **8408 hand controller's RJ-9** (none on mount
+  body), 9600, MAX3232; iOptron Command Language **v2.5** (not v3.x); ST-4
+  port on RA unit. Query `:MountInfo#` → `0025`.
 - **ST-4 out:** 4× PC817 / open-drain; RJ12: 1 NC, 2 GND, 3 RA+, 4 Dec+,
   5 Dec−, 6 RA− (verify per mount).
 - **Power:** 12 V (11–15 V) 5.5/2.1 jack, P-FET reverse protection, TVS,

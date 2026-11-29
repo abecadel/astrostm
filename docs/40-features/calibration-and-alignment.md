@@ -66,8 +66,8 @@ INDI SVD plugin https://indilib.org/api/SVDMathPlugin_8cpp_source.html
 
 - **PEC training (CEM25P)** — record guide corrections over ≥ 1–2 worm periods
   synced to worm phase/index, average, play back as rate offset. CEM25P has PEC
-  in its own firmware; we could trigger record/playback via iOptron commands
-  `[verify command set]` or do PPEC-style prediction in our guider. The
+  in its own firmware but **v2.5 has no serial PEC commands** (HC menu only) →
+  guide the user through the HC menu, or do PPEC-style prediction in our guider. The
   Discovery has no PEC.
 - **Backlash calibration** — guided wizard: center star, nudge opposite way,
   count steps until it moves (or PHD2 Guiding Assistant style). Per-axis

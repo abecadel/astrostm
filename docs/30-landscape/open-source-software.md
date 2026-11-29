@@ -11,7 +11,7 @@ is **LGPL-2.1** · Gaia data is **CC BY-NC 3.0 IGO** (non-commercial).
 
 | Name | Purpose | Lang | License | ★ / activity | Reuse for us |
 |---|---|---|---|---|---|
-| **INDI** | Linux/macOS device protocol (XML/TCP 7624) | C/C++ | LGPL-2.1 | ~459★, v2.2.1 | Interop: speak LX200 so `lx200generic`/OnStep drivers work. Relevant drivers: `indi_skywatcherAltAzMount`, `indi_ioptronv3`. Alignment Subsystem = algorithm ref |
+| **INDI** | Linux/macOS device protocol (XML/TCP 7624) | C/C++ | LGPL-2.1 | ~459★, v2.2.1 | Interop: speak LX200 so `lx200generic`/OnStep drivers work. Relevant drivers: `indi_skywatcherAltAzMount`, `indi_ieq_telescope` (CEM25P, v2.5; `indi_ioptronv3` is v3-only). Alignment Subsystem = algorithm ref |
 | indi-3rdparty | vendor drivers (eqmod…) | C++ | LGPL mostly, some GPL | ~165★ | `indi-eqmod` = clean Sky-Watcher protocol reference |
 | **INDIGO** | next-gen INDI-compatible, built-in web panel, agents | C | BSD-style | ~207★ | **High** — permissive C, borrow driver/agent logic |
 | **ASCOM Alpaca** | HTTP/JSON REST + UDP 32227 discovery | spec | open spec | standard; Platform 7.1u2 (Feb 2026) | **Implement Telescope V4 + Focuser on ESP32** |
@@ -29,7 +29,7 @@ is **LGPL-2.1** · Gaia data is **CC BY-NC 3.0 IGO** (non-commercial).
 Protocol docs (data, not code):
 [Sky-Watcher Motor Controller Command Set](https://inter-static.skywatcher.com/downloads/skywatcher_motor_controller_command_set.pdf) ·
 [SynScan App Protocol](https://skywatcher.com/download/manual/application-development/) ·
-[iOptron RS-232 v3.10](https://www.ioptron.com/v/ASCOM/RS-232_Command_Language2014V310.pdf) ·
+[iOptron RS-232 v2.5 (CEM25P)](https://www.ioptron.com/v/ASCOM/RS-232_Command_Language2014_V2.5.pdf) ·
 [pysynscan](https://github.com/nachoplus/pysynscan)
 
 ## 2. Capture & sequencing
@@ -153,7 +153,7 @@ everything else via protocols.
    validated by ConformU in CI. Ref: TinyAlpacaServer.
 2. **LX200 / OnStep-extended** over USB, TCP 9999/4030, BLE → INDI, ASCOM,
    Stellarium, SkySafari, OnStep Android app.
-3. **Sky-Watcher motor/SynScan emulation** + **iOptron v3.10** command set
+3. **Sky-Watcher motor/SynScan emulation** + **iOptron v2.5** command set (CEM25P)
    (refs: official PDFs, AstroEQ, indi-eqmod).
 4. **Astronomy Engine** in firmware + app.
 5. **ERFA** for the tracking loop.
