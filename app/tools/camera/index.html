@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Camera diagnostics · astrostm</title>
+    <link rel="stylesheet" href="../../src/style.css" />
+  </head>
+  <body>
+    <header><h1><a href="../../">astrostm</a> · camera</h1><button id="night" class="ghost">Red mode</button></header>
+    <main>
+      <p class="muted">Tests whether this browser can control the phone camera well enough to plate-solve stars.
+        Use at night pointing at the sky, phone on a tripod or clamp. Nothing leaves your phone unless you copy the report.</p>
+
+      <section>
+        <h2>1. Camera</h2>
+        <div class="row">
+          <select id="device"><option value="">Rear camera (default)</option></select>
+          <select id="res">
+            <option value="1920x1080">1920×1080</option>
+            <option value="3840x2160">3840×2160</option>
+            <option value="1280x720">1280×720</option>
+          </select>
+          <button id="start">Start camera</button>
+          <button id="stop" disabled>Stop</button>
+        </div>
+        <video id="video" playsinline muted></video>
+      </section>
+
+      <section>
+        <h2>2. Controls exposed by this browser</h2>
+        <div id="controls" class="muted">Start the camera first.</div>
+        <div class="row"><button id="astro" disabled>Apply "night sky" preset</button>
+          <span class="muted">manual exposure = max, manual focus = infinity, highest ISO, if supported</span></div>
+      </section>
+
+      <section>
+        <h2>3. Capture &amp; count stars</h2>
+        <div class="row">
+          <label>Frames to stack <input id="frames" type="number" min="1" max="120" value="16" style="width:80px" /></label>
+          <label>Threshold σ <input id="sigma" type="number" min="2" max="20" step="0.5" value="5" style="width:80px" /></label>
+          <button id="capture" disabled>Stack &amp; detect</button>
+          <button id="photo" disabled>takePhoto() &amp; detect</button>
+        </div>
+        <p id="result" class="muted"></p>
+        <canvas id="canvas"></canvas>
+      </section>
+
+      <section>
+        <h2>4. Report</h2>
+        <div class="row"><button id="copy">Copy report JSON</button><span id="copied" class="muted"></span></div>
+        <pre id="report"></pre>
+      </section>
+    </main>
+    <script type="module" src="../../src/camera.ts"></script>
+  </body>
+</html>

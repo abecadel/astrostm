@@ -1,0 +1,14 @@
+{
+  "name": "@astrostm/app",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@astrostm/protocol": "0.0.1"
+  }
+}

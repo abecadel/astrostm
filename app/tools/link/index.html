@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Link test · astrostm</title>
+    <link rel="stylesheet" href="../../src/style.css" />
+  </head>
+  <body>
+    <header><h1><a href="../../">astrostm</a> · link test</h1><button id="night" class="ghost">Red mode</button></header>
+    <main>
+      <p class="muted">Connects to an astrostm box, or to an ESP32-C3 running
+        <code>firmware/esp32c3/link-test</code> (it echoes everything back), and measures round-trip time.</p>
+
+      <section>
+        <h2>Browser support</h2>
+        <div id="support"></div>
+      </section>
+
+      <section>
+        <h2>Connect</h2>
+        <div class="row">
+          <button data-t="ble">Bluetooth</button>
+          <button data-t="usb">USB cable (WebUSB)</button>
+          <button data-t="serial">Web Serial</button>
+        </div>
+        <div class="row">
+          <input id="wsurl" value="ws://192.168.4.1:81/" style="flex:1;min-width:200px" />
+          <button data-t="ws">Wi-Fi WebSocket</button>
+        </div>
+        <div class="row">
+          <input id="relayurl" value="http://192.168.4.1/relay.html" style="flex:1;min-width:200px" />
+          <button data-t="relay">Wi-Fi relay (iOS)</button>
+        </div>
+        <p>Status: <b id="status">disconnected</b> <button id="disconnect" disabled>Disconnect</button></p>
+      </section>
+
+      <section>
+        <h2>Test</h2>
+        <div class="row">
+          <button id="ping" disabled>Ping ×20</button>
+          <button id="burst" disabled>Throughput (50 × 200 B)</button>
+        </div>
+        <p id="stats" class="muted"></p>
+        <pre id="log"></pre>
+      </section>
+    </main>
+    <script type="module" src="../../src/link.ts"></script>
+  </body>
+</html>

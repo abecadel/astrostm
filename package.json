@@ -1,0 +1,17 @@
+{
+  "name": "astrostm",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "app"],
+  "scripts": {
+    "dev": "npm run dev -w app",
+    "build": "npm run build -w app",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/protocol && tsc -p app"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

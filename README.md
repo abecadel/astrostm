@@ -23,6 +23,24 @@ Targets: **Sky-Watcher Star Discovery 150P** (old non-WiFi, MC006) and
 | **60 Companion app** | [Requirements](docs/60-companion-app/requirements.md) · **[Sky map — "Google Maps of the sky"](docs/60-companion-app/sky-map.md)** · [App concept & MVP](docs/60-companion-app/app-concept.md) · [Guided observing & seasonal events](docs/60-companion-app/observing-and-events.md) · [Earth map: dark sites & data](docs/60-companion-app/maps-and-sky.md) · [MCP / AI assistants](docs/60-companion-app/mcp-integration.md) |
 | **90 Decisions** | [ADR log](docs/90-decisions/README.md) · [0001 platform constraints](docs/90-decisions/0001-platform-constraints.md) |
 
+## Code (early)
+
+| Path | What |
+|---|---|
+| `app/` | PWA (Vite + TypeScript) for GitHub Pages: **camera diagnostics** and **link test** bench tools |
+| `packages/protocol/` | shared link framing: COBS + CRC-16, frame codec, BLE UUIDs (tested) |
+| `firmware/esp32c3/link-test/` | throwaway ESP32-C3 echo firmware + iOS relay page for the link test |
+| `firmware/stm32/` | box firmware (M1, not started) |
+
+```bash
+npm install
+npm test          # protocol + star-detector unit tests
+npm run dev       # http://localhost:5173/astrostm/
+npm run build     # app/dist (deployed by .github/workflows/pages.yml from main)
+```
+
+Licence: [MIT](LICENSE).
+
 ## Conventions
 - `[unverified]` / `[verify]` / `[estimate]` mark claims that need checking.
 - Research dates are noted at the top of each doc.

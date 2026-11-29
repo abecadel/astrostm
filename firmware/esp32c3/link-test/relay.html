@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Served by the astrostm box over plain HTTP. Bridges ws://<box>:81/ to the
+     HTTPS app (window.opener) with postMessage. Embedded into link-test.ino as RELAY_HTML. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>astrostm relay</title>
+<style>body{background:#000;color:#ff3b30;font:16px system-ui;padding:16px}</style></head>
+<body><h3>astrostm relay</h3><p id="s">starting…</p>
+<p>Keep this tab open and switch back to the astrostm app.</p>
+<script>
+const s = document.getElementById('s');
+const appOrigin = new URLSearchParams(location.search).get('origin');
+const allowed = ['https://abecadel.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+if (!appOrigin || !allowed.includes(appOrigin) || !window.opener) {
+  s.textContent = 'Open this page from the astrostm app.';
+} else {
+  const post = (m, t) => window.opener.postMessage(Object.assign({ astrostm: 'relay' }, m), appOrigin, t);
+  const ws = new WebSocket('ws://' + location.hostname + ':81/');
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { s.textContent = 'connected'; post({ type: 'open' }); };
+  ws.onclose = (e) => { s.textContent = 'closed'; post({ type: 'close', reason: 'ws ' + e.code }); };
+  ws.onmessage = (e) => { if (e.data instanceof ArrayBuffer) post({ type: 'data', bytes: e.data }, [e.data]); };
+  window.addEventListener('message', (e) => {
+    if (e.origin !== appOrigin || !e.data || e.data.astrostm !== 'app') return;
+    if (e.data.type === 'data' && ws.readyState === 1) ws.send(e.data.bytes);
+  });
+}
+</script></body></html>
