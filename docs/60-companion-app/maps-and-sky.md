@@ -1,4 +1,7 @@
-# Companion app: ground map ("where & when") and sky map ("Google Maps of the sky")
+# Companion app: Earth map ("where & when") + first sky-map notes
+
+> The user's "Google Maps" means the **sky** — the full sky-map study is
+> [sky-map.md](sky-map.md). This doc is mainly the secondary Earth/dark-site map.
 
 > Research date 2026-11-29. `[unverified]` = not confirmed; `[bg]` = background
 > knowledge without a fetched source. Visual-observing, seasonal events and the

@@ -34,6 +34,11 @@ Open app
 
 ## Information architecture: 5 tabs + persistent header
 
+> **Update (sky-map clarification):** the user's "Google Maps" means the
+> **sky**. Proposal: make **Sky the home screen** and render Tonight, framing,
+> logs and mount as sheets/layers over it (Google-Maps style). See
+> [sky-map.md](sky-map.md#5-design-for-astrostm). Table below = earlier variant.
+
 | Tab | Purpose |
 |---|---|
 | **Tonight** (home) | the guided flow above; most users rarely leave it |

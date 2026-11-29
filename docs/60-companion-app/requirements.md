@@ -8,6 +8,7 @@
    pan/zoom, layers, search, place pages, directions = star-hopping, "you are
    here" = telescope pointing). An Earth map (dark sites, horizon, light
    pollution) is secondary → [maps-and-sky.md](maps-and-sky.md).
+   Sky-map research & design: **[sky-map.md](sky-map.md)**.
 2. **Not only astrophotography** — equally for **visual observing through the
    telescope** (eyepiece).
 3. Includes **seasonal things** (meteor showers, eclipses, oppositions, comets,
