@@ -1,7 +1,7 @@
 # Decision log (ADRs)
 
 Lightweight Architecture Decision Records. One file per decision:
-`NNNN-short-title.md`, using the template below. Nothing is decided yet —
+`NNNN-short-title.md`, using the template below. Decisions so far: [0001 platform constraints](0001-platform-constraints.md). Open items:
 see [open questions](../00-overview/open-questions.md).
 
 ```markdown
