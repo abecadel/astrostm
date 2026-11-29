@@ -6,7 +6,7 @@ import { TARGETS, findTarget } from "./catalog.js";
 import { makeTransport } from "./link.js";
 import { MountClient } from "./mount.js";
 import { SimTransport } from "./transports/sim.js";
-import type { Transport } from "./transports/types.js";
+import { support, type Transport } from "./transports/types.js";
 import { $, initNightMode, logTo } from "./ui.js";
 
 export interface ControlOptions {
@@ -46,6 +46,15 @@ export function flagText(flags: number): string {
   return parts.length ? parts.join(" · ") : "idle";
 }
 
+export const MOUNT_NAMES: Record<number, string> = { 0: "simulated mount", 1: "Sky-Watcher alt-az", 2: "iOptron (v2.5)" };
+export const mountName = (kind: number) => MOUNT_NAMES[kind] ?? `mount type ${kind}`;
+
+export function siteSummary(lat: number, lon: number, horizonPoints: number): string {
+  const ns = lat >= 0 ? "N" : "S", ew = lon >= 0 ? "E" : "W";
+  const h = horizonPoints ? ` · horizon: ${horizonPoints} point${horizonPoints > 1 ? "s" : ""}` : "";
+  return `Site ${Math.abs(lat).toFixed(2)}°${ns} ${Math.abs(lon).toFixed(2)}°${ew}${h}`;
+}
+
 export interface ControlPage {
   connect(kind: string): Promise<void>;
   disconnect(): Promise<void>;
@@ -61,15 +70,33 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
   const o: ControlOptions = { pollMs: 250, now: clockFromUrl(location.search), sim: { azDeg: 0, altDeg: 45 }, ...opts };
   initNightMode();
   const log = logTo($("#log"));
-  const conn = $("#conn"), pos = $("#pos"), flagsEl = $("#flags"), verdict = $("#verdict");
+  const conn = $("#conn"), pos = $("#pos"), flagsEl = $("#flags"), verdict = $("#verdict"), dot = $("#dot");
   const sel = $<HTMLSelectElement>("#target");
   for (const t of TARGETS) sel.add(new Option(t.name, t.id));
   let client: MountClient | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const site = (): Site => ({ latDeg: Number($<HTMLInputElement>("#lat").value), lonDeg: Number($<HTMLInputElement>("#lon").value) });
-  const renderClock = () => ($("#clock").textContent = `UTC ${o.now().toISOString().slice(0, 19).replace("T", " ")}`);
-  renderClock();
+  const renderSite = () => {
+    let n = 0;
+    try { n = parseHorizon($<HTMLInputElement>("#horizon").value).length; } catch { /* shown on GoTo */ }
+    const { latDeg, lonDeg } = site();
+    $("#sitesummary").textContent = `${siteSummary(latDeg, lonDeg, n)} · UTC ${o.now().toISOString().slice(11, 16)}`;
+  };
+  renderSite();
+  for (const id of ["#lat", "#lon", "#horizon"]) $(id).addEventListener("input", renderSite);
+
+  // Only offer transports this browser can actually use.
+  const sup = support() as unknown as Record<string, boolean>;
+  for (const b of document.querySelectorAll<HTMLButtonElement>("button[data-needs]")) b.hidden = !sup[b.dataset.needs!];
+
+  let rate = 2;
+  for (const b of document.querySelectorAll<HTMLButtonElement>("button.speed")) {
+    b.onclick = () => {
+      rate = Number(b.dataset.rate);
+      for (const x of document.querySelectorAll("button.speed")) x.setAttribute("aria-checked", String(x === b));
+    };
+  }
 
   function setEnabled(on: boolean) {
     for (const el of document.querySelectorAll<HTMLButtonElement>("#stop, #goto, #gotoCustom, button.jog")) el.disabled = !on;
@@ -84,7 +111,7 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
     } catch (e) {
       flagsEl.textContent = `status: ${(e as Error).message}`;
     }
-    renderClock();
+    renderSite();
   }
 
   async function disconnect() {
@@ -94,6 +121,9 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
     client = null;
     conn.textContent = "disconnected";
     conn.className = "";
+    pos.textContent = "not connected";
+    flagsEl.textContent = "";
+    dot.classList.remove("on");
     setEnabled(false);
   }
 
@@ -109,8 +139,9 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
       const c = new MountClient(t);
       const info = await c.info();
       client = c;
-      conn.textContent = `connected via ${t.name} (firmware ${info.firmware}, mount kind ${info.mountKind})`;
+      conn.textContent = `connected via ${t.name} · ${mountName(info.mountKind)} · firmware ${info.firmware}`;
       conn.className = "ok";
+      dot.classList.add("on");
       setEnabled(true);
       timer = setInterval(() => void poll(), o.pollMs);
       await poll();
@@ -181,8 +212,7 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>("button.jog")) {
     const axis = Number(b.dataset.axis) as 0 | 1, dir = Number(b.dataset.dir);
-    const rate = () => Number($<HTMLSelectElement>("#rate").value) * dir;
-    b.addEventListener("pointerdown", () => void jog(axis, rate()));
+    b.addEventListener("pointerdown", () => void jog(axis, rate * dir));
     for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => void jog(axis, 0));
   }
   $("#geo").onclick = () =>
@@ -190,6 +220,7 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
       (p) => {
         $<HTMLInputElement>("#lat").value = p.coords.latitude.toFixed(4);
         $<HTMLInputElement>("#lon").value = p.coords.longitude.toFixed(4);
+        renderSite();
         log("site set from device location");
       },
       (e) => log(`location unavailable: ${e.message}`),

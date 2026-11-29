@@ -1,7 +1,7 @@
 import { sunPosition, toEquatorial } from "@astrostm/astro";
 import { encodeMessage } from "@astrostm/protocol";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clockFromUrl, flagText, fmtDeg, initControlPage, parseHorizon, type ControlPage } from "../src/control.js";
+import { clockFromUrl, flagText, fmtDeg, initControlPage, mountName, parseHorizon, siteSummary, type ControlPage } from "../src/control.js";
 import { $ } from "../src/ui.js";
 import { loadPage, tick } from "./helpers.js";
 
@@ -24,6 +24,11 @@ describe("control helpers", () => {
     expect(flagText(0)).toBe("idle");
     expect(flagText(7)).toBe("moving · tracking · limit reached");
     expect(fmtDeg(1.234)).toBe("1.23°");
+    expect(mountName(0)).toBe("simulated mount");
+    expect(mountName(9)).toBe("mount type 9");
+    expect(siteSummary(52.2297, 21.0122, 0)).toBe("Site 52.23°N 21.01°E");
+    expect(siteSummary(-33.9, -70.6, 1)).toBe("Site 33.90°S 70.60°W · horizon: 1 point");
+    expect(siteSummary(10, 10, 3)).toBe("Site 10.00°N 10.00°E · horizon: 3 points");
     expect(parseHorizon("")).toEqual([]);
     expect(parseHorizon(" 0:10, 90 : 25.5; 350:-2 ")).toEqual([[0, 10], [90, 25.5], [350, -2]]);
     expect(() => parseHorizon("north:10")).toThrow('horizon point "north:10" is not az:alt');
@@ -42,7 +47,16 @@ describe("control page with the simulator", () => {
     expect(await page.gotoTarget(0, 0, "x")).toBe(false);
     await page.stop();
     await page.poll();
-    expect($("#clock").textContent).toBe("UTC 2026-12-21 22:00:00");
+    expect($("#sitesummary").textContent).toBe("Site 52.23°N 21.01°E · UTC 22:00");
+    expect($("#pos").textContent).toBe("not connected");
+    expect($<HTMLButtonElement>('button[data-t="ble"]').hidden).toBe(true); // jsdom has no Web Bluetooth
+    expect($<HTMLButtonElement>('button[data-t="sim"]').hidden).toBe(false);
+    $<HTMLInputElement>("#horizon").value = "0:10, 90:20";
+    $("#horizon").dispatchEvent(new Event("input"));
+    expect($("#sitesummary").textContent).toContain("horizon: 2 points");
+    $<HTMLInputElement>("#horizon").value = "bad";
+    $("#horizon").dispatchEvent(new Event("input"));
+    expect($("#sitesummary").textContent).toBe("Site 52.23°N 21.01°E · UTC 22:00");
   });
 
   it("connects, shows live position, GoTo Polaris (safe) moves the mount", async () => {
@@ -57,8 +71,12 @@ describe("control page with the simulator", () => {
     await until(() => $("#flags").textContent === "moving");
     await until(() => $("#flags").textContent === "idle", 8000);
     expect($("#pos").textContent).toMatch(/Alt 52\.\d\d°/); // Polaris altitude ≈ site latitude
+    expect($("#conn").textContent).toBe("connected via Simulator · simulated mount · firmware 1");
+    expect($("#dot").classList.contains("on")).toBe(true);
     await page.disconnect();
     expect($("#conn").textContent).toBe("disconnected");
+    expect($("#pos").textContent).toBe("not connected");
+    expect($("#dot").classList.contains("on")).toBe(false);
   });
 
   it("refuses unsafe targets locally (below horizon, near the Sun) and shows box refusals", async () => {
@@ -103,7 +121,9 @@ describe("control page with the simulator", () => {
     up.dispatchEvent(new Event("pointerleave"));
     await until(() => box.jog[1] === 0);
     const left = $<HTMLButtonElement>('button.jog[data-axis="0"][data-dir="-1"]');
-    $<HTMLSelectElement>("#rate").value = "4";
+    $<HTMLButtonElement>('button.speed[data-rate="4"]').click();
+    expect($('button.speed[data-rate="4"]').getAttribute("aria-checked")).toBe("true");
+    expect($('button.speed[data-rate="2"]').getAttribute("aria-checked")).toBe("false");
     left.dispatchEvent(new Event("pointerdown"));
     await until(() => box.jog[0] === -4);
     left.dispatchEvent(new Event("pointercancel"));
@@ -150,6 +170,12 @@ describe("control page with the simulator", () => {
     void encodeMessage;
   });
 
+  it("shows Bluetooth when the browser supports it", () => {
+    vi.stubGlobal("navigator", { ...navigator, bluetooth: {} });
+    initControlPage(FAST);
+    expect($<HTMLButtonElement>('button[data-t="ble"]').hidden).toBe(false);
+  });
+
   it("buttons: connect via data-t and geolocation success / failure", async () => {
     initControlPage(FAST);
     $<HTMLButtonElement>('button[data-t="sim"]').click();
@@ -166,6 +192,7 @@ describe("control page with the simulator", () => {
     $("#geo").click();
     expect($<HTMLInputElement>("#lat").value).toBe("50.0614");
     expect($<HTMLInputElement>("#lon").value).toBe("19.9366");
+    expect($("#sitesummary").textContent).toContain("Site 50.06°N 19.94°E");
     expect($("#log").textContent).toContain("location unavailable: denied");
   });
 });

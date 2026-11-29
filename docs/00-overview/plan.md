@@ -210,7 +210,9 @@ astrostm/
 - **One protocol definition** generates the C and TS code, so the box and the
   app can't drift.
 
-## 5. What to buy first (M0 kit, ≈ €60–90)
+## 5. What to buy first (M0 kit, ≈ €60–90 / ≈ 250 PLN)
+
+> Concrete Allegro listings and the ESP32 choice (**Seeed XIAO ESP32-C3**): [shopping-allegro.md](../10-hardware/shopping-allegro.md).
 
 Because the phone does the heavy work, the STM32 can be small.
 
