@@ -38,6 +38,7 @@ npm install
 npm test          # unit tests
 npm run coverage  # unit tests with the 100 % coverage gate
 npm run e2e       # Playwright end-to-end (desktop + mobile) with e2e coverage gate
+npm run verify    # everything CI runs (clean install, gates, e2e, firmware) — run before pushing to main
 npm run dev       # http://localhost:5173/astrostm/
 npm run build     # app/dist (deployed by .github/workflows/pages.yml from main)
 ```
