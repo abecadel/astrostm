@@ -28,3 +28,8 @@ table { border-collapse:collapse; width:100%; font-size:14px; } td, th { text-al
 section { overflow-x: auto; }
 td input, td select { max-width: 120px; }
 code { word-break: break-all; }
+.big { font-size: 22px; font-variant-numeric: tabular-nums; margin: 4px 0; }
+button.stop { width: 100%; padding: 14px; font-size: 20px; font-weight: 700; background: #b3261e; border-color: #b3261e; color: #fff; }
+:root.night button.stop { background: #500; color: #ff3b30; }
+.pad { display: grid; grid-template-columns: repeat(3, minmax(80px, 1fr)); gap: 8px; max-width: 360px; touch-action: none; }
+.pad button { padding: 14px 6px; }

@@ -36,6 +36,6 @@ export default defineConfig({
       reuseExistingServer: !CI,
       timeout: 120_000,
     },
-    { command: "node e2e/servers.mjs", url: "http://127.0.0.1:4180/health", reuseExistingServer: !CI },
+    { command: "npx tsx e2e/servers.ts", url: "http://127.0.0.1:4180/health", reuseExistingServer: !CI },
   ],
 });

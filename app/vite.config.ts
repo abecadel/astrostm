@@ -12,7 +12,7 @@ export default defineConfig({
         // E2E-only build: instrument sources so Playwright can collect exact, mergeable coverage.
         istanbul({
           cwd: resolve(__dirname, ".."),
-          include: ["app/src/**/*.ts", "packages/protocol/src/**/*.ts"],
+          include: ["app/src/**/*.ts", "packages/protocol/src/**/*.ts", "packages/astro/src/**/*.ts", "packages/sim/src/**/*.ts"],
           exclude: ["**/*.test.ts", "node_modules"],
           extension: [".ts"],
           forceBuildInstrument: true,
@@ -28,6 +28,7 @@ export default defineConfig({
         main: resolve(__dirname, "index.html"),
         camera: resolve(__dirname, "tools/camera/index.html"),
         link: resolve(__dirname, "tools/link/index.html"),
+        control: resolve(__dirname, "tools/control/index.html"),
       },
     },
   },

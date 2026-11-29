@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control · astrostm</title>
+    <link rel="stylesheet" href="../../src/style.css" />
+  </head>
+  <body>
+    <header><h1><a href="../../">astrostm</a> · control</h1><button id="night" class="ghost">Red mode</button></header>
+    <main>
+      <section>
+        <h2>Site &amp; time</h2>
+        <div class="row">
+          <label>Lat <input id="lat" type="number" step="0.0001" value="52.2297" style="width:110px" /></label>
+          <label>Lon <input id="lon" type="number" step="0.0001" value="21.0122" style="width:110px" /></label>
+          <button id="geo">Use my location</button>
+        </div>
+        <div class="row">
+          <label style="flex:1">Horizon <input id="horizon" placeholder="az:alt, e.g. 0:10, 90:25, 200:15" style="flex:1" /></label>
+        </div>
+        <p class="muted">Horizon: obstacles (trees, houses) as azimuth:altitude points in degrees. GoTo below it is refused.</p>
+        <p class="muted" id="clock"></p>
+      </section>
+
+      <section>
+        <h2>Connect</h2>
+        <div class="row">
+          <button data-t="sim">Simulator</button>
+          <button data-t="ble">Bluetooth</button>
+          <button data-t="usb">USB cable</button>
+          <button data-t="serial">Web Serial</button>
+          <button data-t="ws">Wi-Fi</button>
+          <button data-t="relay">Wi-Fi relay (iOS)</button>
+        </div>
+        <details><summary class="muted">Wi-Fi addresses</summary>
+          <div class="row"><input id="wsurl" value="ws://192.168.4.1:81/" style="flex:1" /></div>
+          <div class="row"><input id="relayurl" value="http://192.168.4.1/relay.html" style="flex:1" /></div>
+        </details>
+        <p>Status: <b id="conn">disconnected</b></p>
+      </section>
+
+      <section>
+        <h2>Telescope</h2>
+        <p class="big" id="pos">Az —  ·  Alt —</p>
+        <p class="muted" id="flags"></p>
+        <button id="stop" class="stop" disabled>STOP</button>
+      </section>
+
+      <section>
+        <h2>Move</h2>
+        <div class="row">
+          <label>Speed <select id="rate"><option value="0.5">0.5°/s</option><option value="2" selected>2°/s</option><option value="4">4°/s</option></select></label>
+        </div>
+        <div class="pad">
+          <span></span><button class="jog" data-axis="1" data-dir="1" disabled>▲ up</button><span></span>
+          <button class="jog" data-axis="0" data-dir="-1" disabled>◀ left</button><span></span><button class="jog" data-axis="0" data-dir="1" disabled>right ▶</button>
+          <span></span><button class="jog" data-axis="1" data-dir="-1" disabled>▼ down</button><span></span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Go to</h2>
+        <div class="row">
+          <select id="target" style="flex:1"></select>
+          <button id="goto" disabled>GoTo</button>
+        </div>
+        <div class="row">
+          <label>RA° <input id="ra" type="number" step="0.01" style="width:100px" /></label>
+          <label>Dec° <input id="dec" type="number" step="0.01" style="width:100px" /></label>
+          <button id="gotoCustom" disabled>GoTo RA/Dec</button>
+        </div>
+        <p id="verdict" class="muted"></p>
+      </section>
+
+      <section><h2>Log</h2><pre id="log"></pre></section>
+    </main>
+    <script type="module">import { initControlPage } from "../../src/control.ts"; initControlPage();</script>
+  </body>
+</html>
