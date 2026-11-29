@@ -1,5 +1,8 @@
 # Open questions
 
+> Superseded in part by [ADR 0001](../90-decisions/0001-platform-constraints.md)
+> (hardware variant, app approach, MCP). Current decision list: [plan §6](plan.md#6-decisions-needed-from-you).
+
 ## Decisions for the user
 1. **Scope of v1**: which features from the [catalog](feature-catalog.md)?
 2. **Smart-telescope ambition**: add a camera + Linux board (Seestar-like) or

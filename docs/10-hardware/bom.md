@@ -1,5 +1,10 @@
 # Bill of materials (draft)
 
+> Under [ADR 0001](../90-decisions/0001-platform-constraints.md) the phone does the
+> heavy compute, so the box shrinks to **STM32 + ESP32-C3 + interface parts**.
+> Start with the **M0 kit in [plan §5](../00-overview/plan.md#5-what-to-buy-first-m0-kit--6090)**.
+> Variants C/D below (H7 camera, Pi) are kept for reference only.
+
 > Approximate street prices late 2025–2026, incl. VAT. RAM-heavy boards rose
 > sharply in 2026 (Raspberry Pi raised prices Dec 2025, Feb & Apr 2026) —
 > recheck before ordering. EU shops: botland.com.pl, kamami.pl, TME, Mouser,
