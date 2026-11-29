@@ -19,7 +19,7 @@ Targets: **Sky-Watcher Star Discovery 150P** (old non-WiFi, MC006) and
 | **30 Landscape** | [Commercial & DIY products](docs/30-landscape/products.md) · [Open-source software & licenses](docs/30-landscape/open-source-software.md) |
 | **40 Features** | [Calibration & alignment](docs/40-features/calibration-and-alignment.md) · [Smart-telescope (Seestar-like) concept](docs/40-features/smart-telescope-concept.md) |
 | **50 Architecture** | [Embedded options](docs/50-architecture/embedded-options.md) · [Phone app tech (PWA vs native)](docs/50-architecture/phone-app-tech.md) |
-| **60 Companion app** | [Requirements](docs/60-companion-app/requirements.md) · [Ground map & sky map](docs/60-companion-app/maps-and-sky.md) |
+| **60 Companion app** | [Requirements](docs/60-companion-app/requirements.md) · [App concept & MVP](docs/60-companion-app/app-concept.md) · [Guided observing & seasonal events](docs/60-companion-app/observing-and-events.md) · [Ground map & sky map](docs/60-companion-app/maps-and-sky.md) |
 | **90 Decisions** | [ADR log](docs/90-decisions/README.md) |
 
 ## Conventions
