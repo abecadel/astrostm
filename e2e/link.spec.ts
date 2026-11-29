@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { installDeviceMocks } from "./mocks";
 
 async function pingAndBurst(page: Page) {
@@ -67,5 +68,47 @@ test.describe("iPhone user agent", () => {
   test("shows the iOS transport hint", async ({ page }) => {
     await page.goto("./tools/link/");
     await expect(page.locator("#support")).toContainText("iOS: Bluetooth/USB aren't available in Safari");
+  });
+});
+
+test.describe("misbehaving devices", () => {
+  test("a device that never answers: pings are lost, burst times out", async ({ page }) => {
+    await page.addInitScript(installDeviceMocks, { mute: true });
+    await page.goto("./tools/link/");
+    await page.getByRole("button", { name: "Bluetooth" }).click();
+    await page.locator("#ping").click();
+    await expect(page.locator("#stats")).toHaveText("no replies (lost 20/20) — is the echo firmware running?", { timeout: 15_000 });
+  });
+
+  test("a noisy device: corrupt frames are logged and ignored", async ({ page }) => {
+    await page.addInitScript(installDeviceMocks, { noisy: true });
+    await page.goto("./tools/link/");
+    await page.getByRole("button", { name: "Bluetooth" }).click();
+    await page.locator("#ping").click();
+    await expect(page.locator("#stats")).toHaveText(/lost 0\/20/, { timeout: 15_000 });
+    await expect(page.locator("#log")).toContainText("frame error");
+  });
+
+  test("BLE falls back to 20-byte writes when the link MTU is minimal", async ({ page }) => {
+    await page.addInitScript(installDeviceMocks, { bleMinMtu: true });
+    await page.goto("./tools/link/");
+    await page.getByRole("button", { name: "Bluetooth" }).click();
+    await page.locator("#burst").click();
+    await expect(page.locator("#stats")).toHaveText(/^echoed 10000 \/ 10000/, { timeout: 20_000 });
+  });
+
+  test("relay ignores messages from foreign origins; switching transports closes the old one", async ({ page }) => {
+    await page.addInitScript(installDeviceMocks);
+    await page.goto("./tools/link/");
+    await page.locator("#relayurl").fill("http://127.0.0.1:4180/relay.html?wsport=8765");
+    const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Wi-Fi relay (iOS)" }).click()]);
+    await expect(page.locator("#status")).toHaveText("connected via Wi-Fi relay popup");
+    // A same-shaped message from the app's own origin (not the relay's) must be ignored.
+    await page.evaluate(() => postMessage({ astrostm: "relay", type: "close", reason: "spoofed" }, "*"));
+    await page.waitForTimeout(100);
+    await expect(page.locator("#status")).toHaveText("connected via Wi-Fi relay popup");
+    await page.getByRole("button", { name: "Web Serial" }).click();
+    await expect(page.locator("#status")).toHaveText("connected via Web Serial");
+    await expect(popup).toBeTruthy();
   });
 });

@@ -37,12 +37,12 @@ Targets: **Sky-Watcher Star Discovery 150P** (old non-WiFi, MC006) and
 npm install
 npm test          # unit tests
 npm run coverage  # unit tests with the 100 % coverage gate
-npm run e2e       # Playwright end-to-end (desktop + mobile emulation)
+npm run e2e       # Playwright end-to-end (desktop + mobile) with e2e coverage gate
 npm run dev       # http://localhost:5173/astrostm/
 npm run build     # app/dist (deployed by .github/workflows/pages.yml from main)
 ```
 
-Testing policy ([ADR 0003](docs/90-decisions/0003-testing-policy.md)): **100 % unit coverage gate + required e2e tests**, enforced in CI.
+Testing policy ([ADR 0003](docs/90-decisions/0003-testing-policy.md)): **100 % unit coverage gate + required e2e tests with their own coverage gate** (currently ~97 % lines), enforced in CI.
 
 Licence: [MIT](LICENSE).
 

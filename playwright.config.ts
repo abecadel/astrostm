@@ -4,6 +4,8 @@ const CI = !!process.env.CI;
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/coverage-setup.ts",
+  globalTeardown: "./e2e/coverage-teardown.ts",
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
@@ -29,7 +31,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "npm run build && npm run preview -w app -- --port 4173 --strictPort",
+      command: "ASTROSTM_E2E_COVERAGE=1 npm run build && npm run preview -w app -- --port 4173 --strictPort",
       url: "http://localhost:4173/astrostm/",
       reuseExistingServer: !CI,
       timeout: 120_000,

@@ -19,6 +19,16 @@
      `relay.html` served from a second origin;
    - Chromium fake camera for camera features;
    - browser-side echo fakes for Bluetooth / USB / Serial (no hardware in CI).
+   - **E2E coverage is measured and gated too.** The e2e build is
+     Istanbul-instrumented (`ASTROSTM_E2E_COVERAGE=1`; the production build is not),
+     every test collects counters from each page it visits (pages it navigated
+     away from are stashed on `pagehide`), and `e2e/coverage-teardown.ts` fails the
+     run below the floors in `e2e/coverage.ts`. Floors sit just below the measured
+     level and may only be raised. (V8 coverage was tried first, but merging it across
+     tests dropped data, because V8 reports different function lists per page load.)
+   - Error paths are exercised end-to-end with scripted misbehaving devices
+     (mute, noisy/corrupt frames, minimal BLE MTU, denied camera, no manual
+     controls, denied clipboard, spoofed relay messages).
 3. **Firmware ↔ app sync tests**: shared constants (BLE UUIDs, embedded
    relay page) are asserted by tests so they can't drift.
 4. **Firmware (C, from M1):** drivers and protocol code are written to compile
@@ -31,7 +41,7 @@
 ## Commands
 ```bash
 npm run coverage   # unit tests + 100 % gate (HTML report in coverage/)
-npm run e2e        # Playwright (builds the app, starts helper servers)
+npm run e2e        # Playwright + e2e coverage gate (report in coverage-e2e/)
 npm run typecheck
 ```
 

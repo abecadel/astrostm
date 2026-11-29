@@ -3,17 +3,32 @@
  * WebUSB, Web Serial). Each one is an echo device like the link-test firmware.
  * Injected with page.addInitScript(installDeviceMocks).
  */
-export function installDeviceMocks() {
+export interface MockOptions {
+  /** Device never answers (tests "no replies"). */
+  mute?: boolean;
+  /** Device sends a corrupt frame before each echo (tests frame-error logging). */
+  noisy?: boolean;
+  /** BLE writes larger than 20 bytes fail (tests the minimum-MTU fallback). */
+  bleMinMtu?: boolean;
+}
+
+export function installDeviceMocks(opts: MockOptions = {}) {
   const later = (fn: () => void) => setTimeout(fn, 1);
+  const NOISE = new Uint8Array([3, 0x55, 0x66, 0]); // decodes, but too short / bad CRC → frame error
 
   // ---- Web Bluetooth: astrostm GATT service with RX write → TX notify echo ----
   const tx = new EventTarget() as EventTarget & { value?: DataView; startNotifications(): Promise<unknown> };
   tx.startNotifications = async () => tx;
-  const echo = (d: BufferSource) => {
+  const notify = (bytes: Uint8Array) =>
+    later(() => { tx.value = new DataView(bytes.slice().buffer); tx.dispatchEvent(new Event("characteristicvaluechanged")); });
+  const echo = async (d: BufferSource) => {
     const bytes = new Uint8Array(d instanceof ArrayBuffer ? d : (d as ArrayBufferView).buffer.slice(0));
-    later(() => { tx.value = new DataView(bytes.buffer); tx.dispatchEvent(new Event("characteristicvaluechanged")); });
+    if (opts.bleMinMtu && bytes.length > 20) throw new Error("GATT operation failed: value too long");
+    if (opts.mute) return;
+    if (opts.noisy) notify(NOISE);
+    notify(bytes);
   };
-  const rx = { writeValue: async (d: BufferSource) => echo(d), writeValueWithoutResponse: async (d: BufferSource) => echo(d) };
+  const rx = { writeValue: echo, writeValueWithoutResponse: echo };
   const gatt = {
     connected: true,
     connect: async () => gatt,
