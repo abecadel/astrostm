@@ -10,7 +10,7 @@
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/protocol && tsc -p app && tsc -p e2e",
+    "typecheck": "tsc -p packages/protocol && tsc -p packages/astro && tsc -p app && tsc -p e2e",
     "coverage": "vitest run --coverage",
     "e2e": "playwright test"
   },
@@ -18,6 +18,7 @@
     "@playwright/test": "^1.63.0",
     "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^2.1.9",
+    "astronomy-engine": "^2.1.19",
     "jsdom": "^25.0.1",
     "monocart-coverage-reports": "^2.13.2",
     "typescript": "^5.6.3",
