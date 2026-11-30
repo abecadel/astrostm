@@ -1,6 +1,6 @@
-# 0004 — One chip instead of STM32 + ESP32 (proposed)
+# 0004 — One chip: ESP32-S3 instead of STM32 + ESP32
 
-- Status: **proposed**, waiting for the user's confirmation
+- Status: **accepted** (user asked to decide, 2026-11-30)
 - Date: 2026-11-30
 - Supersedes (if accepted): the "Firmware" row of [0002](0002-project-choices.md)
 
@@ -36,7 +36,7 @@ native USB (cable fallback).
 | any other STM32 | ❌ no STM32 has Wi-Fi | — | — | — | — | — | needs a second chip for iPhone |
 | ESP32-C3 alone | ✅ | ✅ | ⚠ fixed USB-Serial-JTAG only (no custom descriptors), 1 core | FreeRTOS, C | RMT, fewer channels | ≈ 25 PLN | workable, but weaker USB and single core |
 
-## Proposal
+## Design
 **Single Seeed XIAO ESP32-S3**: ESP-IDF (C, FreeRTOS, TinyUSB).
 - Core 0: Wi-Fi/BLE stacks; core 1: mount task (protocol, tracking, safety, STOP).
 - Safety stays independent of the radio: mount task has its own watchdog; lost link → stop
@@ -44,7 +44,25 @@ native USB (cable fallback).
 - Host tests, 100% coverage and sanitizers stay as they are (ADR 0003); only the board layer is new.
 - Interfaces: UART1 → level shifter → MC006 (Sky-Watcher), UART2 → MAX3232 → CEM25P.
 
-## Consequences if accepted
+## Final comparison: ESP32-S3 vs Pico 2 W (the two finalists)
+| What we need | ESP32-S3 (XIAO) | Pico 2 W | Winner |
+|---|---|---|---|
+| **iPhone path**: box serves an HTTP page + WebSocket | built into ESP-IDF (`esp_http_server`, `CONFIG_HTTPD_WS_SUPPORT`) | no WebSocket server in the SDK; third-party raw-lwIP libs (1 connection by default, must run on the CYW43 core) | **ESP32-S3** |
+| Field AP **and** home Wi-Fi at the same time | AP+STA supported | combined STA/AP not supported (upstream SDK limitation); AP ≈ 4 clients | **ESP32-S3** |
+| Debugging | built-in USB-JTAG, no extra hardware | needs an SWD probe (Debug Probe / J-Link / 2nd Pico) | **ESP32-S3** |
+| Wi-Fi + BLE together | one radio, time-shared; 2 cores let radio and mount tasks be pinned apart | one radio, time-shared; radio chip on SPI | ESP32-S3 (slightly) |
+| WebUSB | TinyUSB vendor class + BOS descriptors (our code) | TinyUSB native examples | Pico (slightly) |
+| Stepper pulses (later mounts) | RMT/MCPWM ≈ 200 kSteps/s | PIO ≈ 200 kSteps/s, very flexible | Pico (slightly) |
+| Docs / SDK clarity | large, sometimes sprawling | excellent | Pico |
+| Telescope prior art | OnStepX + SmartWebServer run on ESP32 | little | ESP32-S3 |
+| Antenna | external U.FL antenna included | PCB antenna | ESP32-S3 |
+| Price / Kamami stock | ≈ 39 PLN, in stock | ≈ 33 PLN | tie |
+
+**Decision: ESP32-S3 (Seeed XIAO ESP32S3).** The three things that decide the project (the iPhone
+WebSocket path, AP+STA, debugging without extra hardware) all go to the ESP32-S3; the Pico's
+advantages (PIO, docs) matter only for later stepper-driven mounts, where the S3 is still enough.
+
+## Consequences
 - Drop from the kit: BlackPill, ST-Link (S3 flashes and debugs over its own USB-JTAG).
 - Rename `firmware/stm32` → `firmware/box` (portable C drivers) + `firmware/esp32s3` (board layer).
 - The inter-chip link protocol becomes the phone ↔ box protocol only (already COBS + CRC).

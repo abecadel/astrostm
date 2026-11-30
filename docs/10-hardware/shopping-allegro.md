@@ -1,5 +1,7 @@
 # What to buy (Allegro, Poland): ESP32 + M0 bench kit
 
+> **Update 2026-11-30:** the box is now a single **ESP32-S3** (no STM32): see [ADR 0004](../90-decisions/0004-single-chip-esp32-s3.md) and the current [shopping list](order-kamami.md). STM32 parts below are kept for history.
+
 > Researched 2026-11-29. **Allegro, Botland and Kamami block automated fetching (403)**, so
 > listing URLs and prices below come from search-engine snippets of real Allegro pages.
 > **Check price and stock before buying.**

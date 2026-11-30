@@ -1,5 +1,7 @@
 # Bill of materials (draft)
 
+> **Update 2026-11-30:** the box is now a single **ESP32-S3** (no STM32): see [ADR 0004](../90-decisions/0004-single-chip-esp32-s3.md) and the current [shopping list](order-kamami.md). STM32 parts below are kept for history.
+
 > Under [ADR 0001](../90-decisions/0001-platform-constraints.md) the phone does the
 > heavy compute, so the box shrinks to **STM32 + ESP32-C3 + interface parts**.
 > Start with the **M0 kit in [plan §5](../00-overview/plan.md#5-what-to-buy-first-m0-kit--6090)**.

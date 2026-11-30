@@ -1,5 +1,7 @@
 # Proposed plan
 
+> **Update 2026-11-30:** the box is now a single **ESP32-S3** (no STM32): see [ADR 0004](../90-decisions/0004-single-chip-esp32-s3.md) and the current [shopping list](../10-hardware/order-kamami.md). STM32 parts below are kept for history.
+
 > Status: **proposal for review** (2026-11-29). Built on
 > [ADR 0001](../90-decisions/0001-platform-constraints.md): **STM32 box +
 > smartphone compute + static hosting (GitHub Pages)**. First target: **old
