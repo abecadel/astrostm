@@ -28,6 +28,12 @@ native USB (cable fallback).
 | **ESP32-S3 — Seeed XIAO ESP32S3** | ✅ | ✅ 5.0 | ✅ USB-OTG, TinyUSB in ESP-IDF (CDC; WebUSB via vendor class) | FreeRTOS **built into** ESP-IDF, C | RMT/MCPWM ~200 kHz | ≈ 39 PLN, Kamami | **recommended** |
 | RP2350 — Raspberry Pi Pico 2 W | ✅ (CYW43439 over SPI) | ✅ 5.2 (BTstack) | ✅ TinyUSB is the SDK's stack | FreeRTOS SMP port, C | PIO: best-in-class | ≈ 33 PLN, Kamami | good runner-up; radio is a separate chip on a slow bus, micro-USB |
 | STM32WB55 (WeAct) | ❌ | ✅ | ✅ | STM32Cube + FreeRTOS | timers | ≈ 15–20 PLN, not at Kamami | **fails iPhone** (no Wi-Fi) |
+| Bouffalo BL616 (Sipeed M0P) | ✅ Wi-Fi 6 | ✅ 5.3 | ✅ USB 2.0 HS | own SDK, FreeRTOS | timers | ≈ 20 PLN (import) | single chip with everything, but young SDK, docs partly Chinese, no PL shops |
+| Silicon Labs SiWG917 | ✅ Wi-Fi 6, very low power | ✅ | ❌ (USB only on the kit's debugger) | Simplicity SDK | timers | kit ≈ 150+ PLN | no USB device, pricey kits |
+| Realtek RTL8720DN (BW16) | ✅ 2.4 + **5 GHz** | ✅ 5.0 | ❌ USB through a bridge | Ameba SDK / Arduino | timers | ≈ 20 PLN | weak support, no native USB |
+| Nordic nRF5340 + nRF7002 | ✅ | ✅ | ✅ | Zephyr | timers | DK ≈ 230 PLN | two chips, expensive |
+| Raspberry Pi Zero 2 W (Linux) | ✅ | ✅ | ✅ gadget mode | Linux (could run INDI, plate solving) | not real-time | ≈ 83 PLN, often out of stock | different philosophy (ASIAIR-like); slow boot, SD corruption on power cuts, more power |
+| any other STM32 | ❌ no STM32 has Wi-Fi | — | — | — | — | — | needs a second chip for iPhone |
 | ESP32-C3 alone | ✅ | ✅ | ⚠ fixed USB-Serial-JTAG only (no custom descriptors), 1 core | FreeRTOS, C | RMT, fewer channels | ≈ 25 PLN | workable, but weaker USB and single core |
 
 ## Proposal
