@@ -29,6 +29,9 @@ test.describe("tonight landing page", () => {
     await expect(page.locator("#picks li.pick")).toHaveCount(8);
     await expect(page.locator("#picks")).toContainText("M42 Orion Nebula");
     await expect(page.locator("#planets")).toContainText("Jupiter");
+    await expect(page.locator("#planets")).not.toContainText("Neptune");
+    await expect(page.locator("#picks svg.alt")).toHaveCount(8);
+    await expect(page.locator("#events")).toContainText("Geminids peak");
 
     const m42 = page.locator("#picks li.pick", { hasText: "M42" });
     await expect(m42.locator(".badge")).toHaveText("Easy");
@@ -88,9 +91,11 @@ test.describe("tonight landing page", () => {
         readOnly: Object.values(tools).every((t) => t.annotations?.readOnlyHint),
         cond: await tools.tonight_conditions!.execute({}),
         recs: await tools.recommend_targets!.execute({ k: 3 }),
+        events: await tools.upcoming_events!.execute({}),
       };
     });
-    expect(result.names).toEqual(["tonight_conditions", "recommend_targets"]);
+    expect(result.names).toEqual(["tonight_conditions", "recommend_targets", "upcoming_events"]);
+    expect((result.events as { title: string }[]).map((e) => e.title)).toContain("Geminids peak");
     expect(result.readOnly).toBe(true);
     expect((result.cond as { weather: { verdict: string } }).weather.verdict).toBe("Clear");
     expect(result.recs as unknown[]).toHaveLength(3);

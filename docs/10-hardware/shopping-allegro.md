@@ -74,3 +74,32 @@ Shop references: Kamami ≈ 25 PLN gross
 
 Not verified: live prices/stock, sellers, delivery costs, XIAO C3 regulator part, WeAct C3
 USB connector revision.
+
+## Polish shops (not Allegro): one-cart options
+
+> Found 2026-11-30 via search-engine results (the shops block automated fetching), so **check
+> price and stock before ordering**. Botland's botland.com.pl and botland.store are the same shop
+> (Sosnowiec, ships from PL); the language and currency can be switched on the page.
+
+| Part | Shop | Link |
+|---|---|---|
+| Seeed XIAO ESP32-C3 | Botland | https://botland.store/xiao/21859-seeed-xiao-esp32-c3-wifibluetooth-seeedstudio-113991054.html |
+| Seeed XIAO ESP32-C3 | Kamami | https://kamami.pl/en/esp32/1181119-xiao-esp32c3-esp32-c3-wifi-module-board.html |
+| Seeed XIAO ESP32-S3 (optional) | Botland | https://botland.store/esp32-wifi-and-bt-modules/22878-seeed-xiao-esp32-s3-wifibluetooth-seeedstudio-113991114.html |
+| WeAct BlackPill v3.1 STM32F411CEU6 | Botland | https://botland.store/stm32-discovery/19769-stm32f411ceu6-blackpill-v31-development-board-with-stm32f411ceu6-microcontroller-weact-studio-5904422347536.html |
+| ST-Link/V2 mini compatible (Waveshare 10053) | Botland | https://botland.store/programmers/4481-programmerdebugger-stm8stm32-compatible-with-st-linkv2-mini-waveshare-10053-5904422332846.html |
+| ST-LINK/V2 original (pricier) | Botland | https://botland.store/programators/14281-st-linkv2-in-circuit-debugger-programmer-for-stm8-and-stm32.html |
+| USB logic analyzer 8 ch 24 MHz (sigrok) | Botland | https://botland.store/measuring-instruments-devices/10701-usb-logic-state-analyzer-5904422339296.html |
+| CP2102 USB-UART, USB-C (Waveshare 20644) | Botland | https://botland.com.pl/konwertery-usb-uart-rs232-rs485/20538-konwerter-usb-uart-ttl-cp2102-gniazdo-usb-typu-c-waveshare-20644-5904422381585.html |
+| BSS138 level shifter 4 ch (MSX) | Botland | https://botland.com.pl/konwertery-napiec/6117-konwerter-poziomow-logicznych-dwukierunkowy-4-kanalowy-msx-5904422365189.html |
+| MAX3232 RS-232 ↔ UART with DB9 (for the CEM25P) | Botland | https://botland.com.pl/konwertery-usb-uart-rs232-rs485/2030-konwerter-rs232-uart-ze-zlaczem-db9-max3232-33v-5v-5904422365196.html |
+| MP1584EN step-down 0.8–25 V (adjustable) | Kamami | https://kamami.pl/en/step-down/1185880-modul-przetwornicy-step-down-08-25v-na-ukladzie-mp1584en-5906623472819.html |
+| MP1584EN step-down fixed 5 V | Kamami | https://kamami.pl/en/step-down/1185881-modul-przetwornicy-step-down-5v-na-ukladzie-mp1584en-5906623472826.html |
+| DC 5.5×2.1 socket with 50 cm lead | Botland | https://botland.store/dc-plugs/5688-dc-5521mm-socket-with-50cm-cable-5904422333928.html |
+| RJ-12 6P6C cable 2 m, straight (MicroConnect / Delock) | Morele.net | https://www.morele.net/kategoria/kable-teleinformatyczne-140/,,,,,,,,0,,,,1532O170449/1/ |
+| RJ-12 6P6C PCB socket (THT) | TME (search) | https://www.tme.eu/pl/katalog/?search=RJ12%206P6C |
+| RJ-12 screw-terminal adapter | Allegro (see above) | https://allegro.pl/produkt/wtyk-telefoniczny-rj12-6p6c-1326c82d-8632-4306-be84-f85a6fbeab6e |
+
+**Simplest order:** Botland for everything except the MP1584 (Kamami, which also stocks the XIAO
+C3, so Kamami + Botland covers it) and the RJ-12 bits (Allegro or TME). The Botland MAX3232 and
+BSS138 modules come with loose goldpin headers to solder.

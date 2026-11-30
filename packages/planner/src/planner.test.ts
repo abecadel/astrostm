@@ -1,8 +1,9 @@
 import * as AE from "astronomy-engine";
 import { describe, expect, it } from "vitest";
 import {
-  bestEyepiece, bortleToSqm, buildNight, DISCOVERY_150P, difficulty, findTarget, magToNL, moonlightNL, moonPhaseName,
-  nightStart, nLToMag, recommend, skyMag, skyWeight, surfaceBrightness, TARGETS, visiblePlanets,
+  altitudeWeight, bestEyepiece, bortleToSqm, buildNight, compass, DISCOVERY_150P, difficulty, findTarget, magToNL, moonlightNL,
+  moonPhaseName, nightStart, nLToMag, recommend, SHOWERS, skyMag, skyWeight, surfaceBrightness, TARGETS, upcomingEvents,
+  visiblePlanets,
 } from "./index.js";
 
 const WARSAW = { latDeg: 52.2297, lonDeg: 21.0122 };
@@ -77,6 +78,7 @@ describe("recommendations", () => {
     expect(dec.moonIllum).toBeLessThan(0.05);
     const ids = recommend(dec, TARGETS, { k: 10 }, 60).map((p) => p.target.id);
     for (const id of ["m42", "m45", "m31", "ngc869"]) expect(ids).toContain(id);
+    expect(ids[0]).toBe("m45");
   });
 
   it("moonlit late-November night: M42 still listed, the Moon is explained", () => {
@@ -84,9 +86,11 @@ describe("recommendations", () => {
     const ids = picks.map((p) => p.target.id);
     expect(ids).toContain("m42");
     expect(ids).not.toContain("vega"); // stars are not "tonight" picks
-    for (let i = 1; i < picks.length; i++) expect(picks[i - 1]!.score).toBeGreaterThanOrEqual(picks[i]!.score);
     const m42 = picks.find((p) => p.target.id === "m42")!;
-    expect(m42.why).toMatch(/^Easy · best \d\d:\d\d at 3\d° · good \d\d:\d\d–\d\d:\d\d · Moon .* · 25 mm → 30×$/);
+    expect(m42.best.direction).toBe("S");
+    expect(m42.altSeries).toHaveLength(nov.n);
+    expect(Math.max(...m42.altSeries)).toBeCloseTo(m42.best.altDeg, 0);
+    expect(m42.why).toMatch(/^Easy · best \d\d:\d\d at 3\d° S · good \d\d:\d\d–\d\d:\d\d · Moon .* · 25 mm → 30×$/);
     expect(m42.window.from.getTime()).toBeLessThanOrEqual(m42.best.time.getTime());
     expect(m42.window.to.getTime()).toBeGreaterThanOrEqual(m42.best.time.getTime());
   });
@@ -104,6 +108,28 @@ describe("recommendations", () => {
     expect(half.score).toBeLessThan(recommend(nov, TARGETS, { k: 1 })[0]!.score);
     const sparse = recommend(nov, TARGETS, { cloud: [] , k: 1 }); // missing cloud samples = clear
     expect(sparse).toHaveLength(1);
+  });
+
+  it("diversity: at most 3 of a kind first, the rest keep their order after", () => {
+    const all = recommend(nov, TARGETS, { k: 30, maxPerKind: Infinity });
+    for (let i = 1; i < all.length; i++) expect(all[i - 1]!.score).toBeGreaterThanOrEqual(all[i]!.score);
+    const div = recommend(nov, TARGETS, { k: 30 });
+    expect(div.map((p) => p.target.id).sort()).toEqual(all.map((p) => p.target.id).sort()); // nothing lost
+    const top8 = div.slice(0, 8);
+    for (const kind of ["cluster", "galaxy", "globular"]) expect(top8.filter((p) => p.target.kind === kind).length).toBeLessThanOrEqual(3);
+    const clusters = div.filter((p) => p.target.kind === "cluster");
+    for (let i = 1; i < clusters.length; i++) expect(clusters[i - 1]!.score).toBeGreaterThanOrEqual(clusters[i]!.score);
+  });
+
+  it("low passes count for less than high ones; compass directions", () => {
+    expect(altitudeWeight(20, 20)).toBeCloseTo(0.55);
+    expect(altitudeWeight(40, 20)).toBeLessThan(1);
+    expect(altitudeWeight(70, 20)).toBe(1);
+    expect(compass(0)).toBe("N");
+    expect(compass(359)).toBe("N");
+    expect(compass(-90)).toBe("W");
+    expect(compass(135)).toBe("SE");
+    expect(compass(292)).toBe("W");
   });
 
   it("summer night still offers bright targets (nautical darkness)", () => {
@@ -134,5 +160,58 @@ describe("planets", () => {
     for (let i = 1; i < p.length; i++) expect(p[i - 1]!.mag).toBeLessThanOrEqual(p[i]!.mag);
     expect(p.every((x) => x.altDeg >= 10)).toBe(true);
     expect(visiblePlanets(nov, 89)).toEqual([]);
+    expect(p.map((x) => x.name)).not.toContain("Neptune"); // ≈ 7.8 mag: left out by default
+    expect(visiblePlanets(nov, 10, 3, 9).map((x) => x.name)).toContain("Neptune");
+  });
+});
+
+describe("upcoming events", () => {
+  const ev = upcomingEvents(WARSAW, new Date("2026-11-30T00:00:00Z"), 120);
+  const find = (title: string) => ev.find((e) => e.title === title);
+
+  it("is in date order and within the range", () => {
+    for (let i = 1; i < ev.length; i++) expect(ev[i - 1]!.date.getTime()).toBeLessThanOrEqual(ev[i]!.date.getTime());
+    expect(ev.every((e) => e.date.getTime() >= Date.parse("2026-11-30T00:00:00Z"))).toBe(true);
+    expect(ev.every((e) => e.date.getTime() < Date.parse("2027-03-30T00:00:00Z"))).toBe(true);
+  });
+
+  it("Moon quarters match astronomy-engine dates", () => {
+    expect(find("New Moon")!.date.toISOString().slice(0, 16)).toBe("2026-12-09T00:52");
+    expect(find("Full Moon")!.date.toISOString().slice(0, 10)).toBe("2026-12-24");
+    expect(ev.filter((e) => e.kind === "moon").length).toBeGreaterThanOrEqual(16);
+  });
+
+  it("meteor showers from solar longitude: Geminids 14 Dec 2026 with a thin Moon, Ursids moonlit", () => {
+    const gem = find("Geminids peak")!;
+    expect(gem.date.toISOString().slice(0, 10)).toBe("2026-12-14");
+    expect(gem.detail).toMatch(/~150\/h .* good year/);
+    expect(find("Ursids peak")!.detail).toMatch(/fewer faint meteors/);
+    expect(find("Perseids peak")).toBeUndefined(); // August: outside the range
+    expect(SHOWERS).toHaveLength(8);
+  });
+
+  it("Moon–planet pairings are flagged visible only when seen in a dark sky", () => {
+    const pairs = ev.filter((e) => e.kind === "conjunction");
+    expect(pairs.some((e) => e.title === "Moon near Jupiter" && e.visible && /about 1\.\d° apart/.test(e.detail))).toBe(true);
+    const venus = pairs.find((e) => e.title === "Moon near Venus")!;
+    expect(venus.visible).toBe(false);
+    expect(venus.detail).toMatch(/daylight/);
+  });
+
+  it("oppositions and eclipses, with local visibility", () => {
+    expect(find("Jupiter at opposition")!.date.toISOString().slice(0, 10)).toBe("2027-02-11");
+    expect(find("Mars at opposition")!.date.toISOString().slice(0, 10)).toBe("2027-02-19");
+    const pen = find("Penumbral lunar eclipse")!;
+    expect(pen.visible).toBe(true);
+    expect(pen.detail).toMatch(/subtle/);
+    const tokyo = upcomingEvents({ latDeg: 35.7, lonDeg: 139.7 }, new Date("2027-02-15T00:00:00Z"), 10);
+    expect(tokyo.find((e) => e.kind === "eclipse")!.visible).toBe(false); // Moon down at mid-eclipse
+    const partial = upcomingEvents(WARSAW, new Date("2028-01-05T00:00:00Z"), 14).find((e) => e.kind === "eclipse")!;
+    expect(partial.title).toBe("Partial lunar eclipse");
+    expect(partial.detail).toBe("visible from your site");
+    const sun = upcomingEvents(WARSAW, new Date("2027-07-25T00:00:00Z"), 14).find((e) => e.title.endsWith("solar eclipse"))!;
+    expect(sun.date.toISOString().slice(0, 10)).toBe("2027-08-02");
+    expect(sun.visible).toBe(true);
+    expect(sun.detail).toMatch(/^30% of the Sun covered, Sun 52° up .*certified solar filter$/);
   });
 });

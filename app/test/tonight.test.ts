@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cloudStrip, darknessText, initTonightPage, localHHMM, pickCard } from "../src/tonight.js";
+import { altChart, cloudStrip, darknessText, eventItem, initTonightPage, localHHMM, pickCard } from "../src/tonight.js";
+import { TARGETS } from "@astrostm/planner/catalog";
+import { recommend } from "@astrostm/planner/recommend";
 import { $ } from "../src/ui.js";
 import type { WebMcpTool } from "../src/webmcp.js";
 import { loadPage, tick } from "./helpers.js";
@@ -33,12 +35,34 @@ describe("tonight helpers", () => {
   it("escapes names in pick cards", () => {
     const html = pickCard({
       target: { id: "x", name: "<Evil & \"Co\">", kind: "cluster", raDeg: 0, decDeg: 0, mag: 5, sizeArcmin: [5, 5], fame: 1 },
-      score: 1, difficulty: "Too faint", best: { time: NOW, altDeg: 50 }, window: { from: NOW, to: NOW },
-      eyepiece: { mm: 25, magnification: 30, fill: 0.5 }, moonUpAtBest: false, moonSepDeg: 90, why: "Easy · best 20:00",
+      score: 1, difficulty: "Too faint", best: { time: NOW, altDeg: 50, azDeg: 180, direction: "S" }, window: { from: NOW, to: NOW },
+      eyepiece: { mm: 25, magnification: 30, fill: 0.5 }, moonUpAtBest: false, moonSepDeg: 90, altSeries: new Float64Array(), why: "Easy · best 20:00",
     });
+    expect(html).not.toContain("<svg");
     expect(html).toContain("&lt;Evil &amp; &quot;Co&quot;&gt;");
     expect(html).toContain('class="badge too-faint"');
     expect(html).toContain('href="./tools/control/?target=x"');
+  });
+});
+
+describe("altitude chart and events", () => {
+  it("draws the night (Sun below −6°) with the dark band, the 20° line and the best moment", () => {
+    const m42 = recommend(night, TARGETS, { k: 20 }).find((p) => p.target.id === "m42")!;
+    const svg = altChart(m42, night, 60);
+    expect(svg).toMatch(/aria-label="Altitude from 1\d:\d\d to 0\d:\d\d, peak 3\d°"/);
+    expect(svg).toContain("<rect");
+    expect(svg).toMatch(/<circle cx="\d+(\.\d)?" cy="2\d\.\d"/); // ~32° → y ≈ 26
+    const pts = svg.match(/points="([^"]+)"/)![1]!.split(" ");
+    expect(pts[0]!.startsWith("0.0,")).toBe(true);
+    expect(pts.at(-1)!.startsWith("100.0,")).toBe(true);
+    expect(pts.every((pt) => +pt.split(",")[1]! <= 40)).toBe(true); // below-horizon parts clamp to the axis
+    expect(pickCard(m42, night, 60)).toContain('<svg class="alt"');
+  });
+
+  it("lists events with local dates; unseen ones are dimmed and text is escaped", () => {
+    const html = eventItem({ date: new Date("2026-12-13T23:30:00Z"), kind: "meteors", title: "Geminids <peak>", detail: "a & b", visible: true }, 60);
+    expect(html).toBe('<li class="event meteors"><b>Mon 14 Dec</b> Geminids &lt;peak&gt; <span class="muted">— a &amp; b</span></li>');
+    expect(eventItem({ date: NOW, kind: "conjunction", title: "x", detail: "y", visible: false }, 0)).toContain('class="event conjunction unseen"');
   });
 });
 
@@ -55,6 +79,8 @@ describe("tonight page", () => {
     expect(page.picks.length).toBe(8);
     expect($("#picks").querySelectorAll("li.pick")).toHaveLength(8);
     expect(page.night!.astroNight).toBe(true);
+    expect($("#picks").querySelectorAll("svg.alt")).toHaveLength(8);
+    expect($("#events").textContent).toMatch(/Geminids peak/);
   });
 
   it("cloudy forecast and offline forecast", async () => {
@@ -105,7 +131,7 @@ describe("tonight page", () => {
     vi.stubGlobal("navigator", { ...navigator, modelContext: { registerTool: (t: WebMcpTool) => tools.push(t) } });
     initTonightPage({ now: () => NOW, fetchFn: okFetch(), tzOffsetMin: 60 });
     await until(() => /Clear/.test($("#weather").textContent!));
-    expect(tools.map((t) => t.name)).toEqual(["tonight_conditions", "recommend_targets"]);
+    expect(tools.map((t) => t.name)).toEqual(["tonight_conditions", "recommend_targets", "upcoming_events"]);
     expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
     const cond = (await tools[0]!.execute({})) as { darkness: string; weather: { verdict: string } };
     expect(cond.darkness).toMatch(/^Dark/);
@@ -113,8 +139,13 @@ describe("tonight page", () => {
     const recs = (await tools[1]!.execute({ k: 3 })) as { id: string; why: string }[];
     expect(recs).toHaveLength(3);
     expect(recs[0]!.why).toMatch(/best/);
+    expect((recs[0] as unknown as { direction: string }).direction).toMatch(/^[NESW]{1,2}$/);
     const elsewhere = (await tools[1]!.execute({ lat: -33.9, lon: 18.4 })) as { id: string }[];
     expect(elsewhere.length).toBeGreaterThan(0);
+    const ev = (await tools[2]!.execute({})) as { title: string; date: string }[];
+    expect(ev.some((e) => e.title === "Geminids peak" && e.date.startsWith("2026-12-14"))).toBe(true);
+    const ev90 = (await tools[2]!.execute({ days: 90 })) as { title: string }[];
+    expect(ev90.some((e) => e.title === "Jupiter at opposition")).toBe(true);
   });
 
 });
