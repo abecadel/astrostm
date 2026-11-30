@@ -170,6 +170,24 @@ describe("control page with the simulator", () => {
     void encodeMessage;
   });
 
+  it("uses the site saved on the Tonight page and preselects ?target= from a Tonight link", () => {
+    localStorage.setItem("astrostm.site", JSON.stringify({ latDeg: 50.0614, lonDeg: 19.9366, name: "Kraków" }));
+    history.replaceState(null, "", "?target=m42");
+    try {
+      initControlPage(FAST);
+      expect($<HTMLInputElement>("#lat").value).toBe("50.0614");
+      expect($("#sitesummary").textContent).toContain("Site 50.06°N 19.94°E");
+      expect($<HTMLSelectElement>("#target").value).toBe("m42");
+      loadPage("tools/control/index.html");
+      history.replaceState(null, "", "?target=nonsense");
+      initControlPage(FAST);
+      expect($<HTMLSelectElement>("#target").value).toBe("polaris"); // unknown id → first entry
+    } finally {
+      history.replaceState(null, "", "/");
+      localStorage.clear();
+    }
+  });
+
   it("shows Bluetooth when the browser supports it", () => {
     vi.stubGlobal("navigator", { ...navigator, bluetooth: {} });
     initControlPage(FAST);

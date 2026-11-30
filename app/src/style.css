@@ -57,3 +57,21 @@ details summary { cursor: pointer; color: var(--muted); margin: 6px 0; }
 :root.night .segmented button[aria-checked="true"] { background: #600; color: #ff3b30; }
 .center { display: flex; align-items: center; justify-content: center; font-size: 12px; }
 select { max-width: 100%; }
+/* ---- tonight ---- */
+.big-line { font-size: 18px; font-weight: 600; margin: 4px 0; }
+.clouds { display: flex; gap: 2px; margin-top: 6px; }
+.clouds .cell { flex: 1; min-width: 0; height: 22px; border-radius: 3px; font-size: 10px; color: var(--muted);
+  display: flex; align-items: flex-end; justify-content: center;
+  background: color-mix(in srgb, #8a90a2 calc(var(--c) * 100%), #1f6f4a); }
+:root.night .clouds .cell { background: color-mix(in srgb, #200 calc(var(--c) * 100%), #600); }
+.picks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pick { background: #10141c; border-radius: 10px; padding: 10px 12px; }
+:root.night .pick { background: #0a0000; }
+.pick-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.pick p { margin: 4px 0 8px; font-size: 14px; }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #222836; white-space: nowrap; }
+.badge.easy { background: #1f6f4a; color: #fff; } .badge.moderate { background: #6b5a1f; color: #fff; } .badge.difficult { background: #6f2a1f; color: #fff; }
+:root.night .badge { background: #300 !important; color: #ff3b30 !important; }
+a.button { display: inline-block; padding: 6px 14px; border-radius: 8px; background: var(--accent); color: #000; text-decoration: none; font-weight: 600; }
+:root.night a.button { background: #600; color: #ff3b30; }
+header .ghost { font-size: 14px; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

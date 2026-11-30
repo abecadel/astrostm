@@ -12,7 +12,7 @@ export default defineConfig({
         // E2E-only build: instrument sources so Playwright can collect exact, mergeable coverage.
         istanbul({
           cwd: resolve(__dirname, ".."),
-          include: ["app/src/**/*.ts", "packages/protocol/src/**/*.ts", "packages/astro/src/**/*.ts", "packages/sim/src/**/*.ts"],
+          include: ["app/src/**/*.ts", "packages/protocol/src/**/*.ts", "packages/astro/src/**/*.ts", "packages/sim/src/**/*.ts", "packages/planner/src/**/*.ts"],
           exclude: ["**/*.test.ts", "node_modules"],
           extension: [".ts"],
           forceBuildInstrument: true,

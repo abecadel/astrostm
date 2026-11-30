@@ -11,6 +11,7 @@
   "dependencies": {
     "@astrostm/protocol": "0.0.1",
     "@astrostm/astro": "0.0.1",
-    "@astrostm/sim": "0.0.1"
+    "@astrostm/sim": "0.0.1",
+    "@astrostm/planner": "0.0.1"
   }
 }

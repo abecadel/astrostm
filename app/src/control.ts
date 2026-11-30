@@ -2,10 +2,11 @@ import { apparentAltDeg, precessFromJ2000, type Site } from "@astrostm/astro/coo
 import { checkTarget, DEFAULT_LIMITS } from "@astrostm/astro/safety";
 import { julianDate } from "@astrostm/astro/time";
 import { StatusFlag } from "@astrostm/protocol";
-import { TARGETS, findTarget } from "./catalog.js";
+import { TARGETS, findTarget } from "@astrostm/planner/catalog";
 import { makeTransport } from "./link.js";
 import { MountClient } from "./mount.js";
 import { SimTransport } from "./transports/sim.js";
+import { loadSite } from "./site.js";
 import { support, type Transport } from "./transports/types.js";
 import { $, initNightMode, logTo } from "./ui.js";
 
@@ -73,9 +74,17 @@ export function initControlPage(opts: Partial<ControlOptions> = {}): ControlPage
   const conn = $("#conn"), pos = $("#pos"), flagsEl = $("#flags"), verdict = $("#verdict"), dot = $("#dot");
   const sel = $<HTMLSelectElement>("#target");
   for (const t of TARGETS) sel.add(new Option(t.name, t.id));
+  // Arriving from Tonight's "GoTo" link preselects the target.
+  const wanted = new URLSearchParams(location.search).get("target");
+  if (wanted && findTarget(wanted)) sel.value = wanted;
   let client: MountClient | null = null;
   let timer: ReturnType<typeof setInterval> | undefined;
 
+  const saved = loadSite(); // site chosen on the Tonight page
+  if (saved) {
+    $<HTMLInputElement>("#lat").value = String(saved.latDeg);
+    $<HTMLInputElement>("#lon").value = String(saved.lonDeg);
+  }
   const site = (): Site => ({ latDeg: Number($<HTMLInputElement>("#lat").value), lonDeg: Number($<HTMLInputElement>("#lon").value) });
   const renderSite = () => {
     let n = 0;

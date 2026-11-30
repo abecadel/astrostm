@@ -10,7 +10,7 @@
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/protocol && tsc -p packages/astro && tsc -p packages/sim && tsc -p app && tsc -p e2e",
+    "typecheck": "tsc -p packages/protocol && tsc -p packages/astro && tsc -p packages/sim && tsc -p packages/planner && tsc -p app && tsc -p e2e",
     "coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "verify": "npm ci && npm run typecheck && npm run coverage && npm run build && npm run e2e && make -C firmware/stm32 coverage sanitize"

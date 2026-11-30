@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dms, findTarget, hms, TARGETS } from "../src/catalog.js";
+import { dms, findTarget, hms, TARGETS } from "./catalog.js";
 
 describe("catalog", () => {
   it("converts sexagesimal and finds targets", () => {

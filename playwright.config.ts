@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173/astrostm/",
     trace: "off",
+    timezoneId: "Europe/Warsaw",
+    locale: "en-GB",
   },
   projects: [
     {

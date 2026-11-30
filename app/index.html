@@ -2,25 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
-    <title>astrostm</title>
+    <title>astrostm — tonight</title>
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <header><h1>astrostm</h1><button id="night" class="ghost">Red mode</button></header>
+    <header class="sticky">
+      <h1>astrostm</h1>
+      <button id="locate" class="ghost" aria-label="Use my location">📍 <span id="where">…</span></button>
+      <button id="night" class="ghost" aria-label="Toggle red night mode">Red</button>
+    </header>
     <main>
-      <p>Phone-driven smart telescope controller. Early development — these are bench test tools.</p>
-      <ul class="cards">
-        <li><a href="./tools/camera/"><h2>Camera diagnostics</h2>
-          <p>What can this phone's browser camera do? Manual exposure/focus, frame stacking, star count. Decides web vs native camera for plate solving.</p></a></li>
-        <li><a href="./tools/control/"><h2>Control</h2>
-          <p>Drive the telescope (or the built-in simulator): live position, jog pad, GoTo with Sun/horizon safety checks, STOP.</p></a></li>
-        <li><a href="./tools/link/"><h2>Link test</h2>
-          <p>Connect to an astrostm box (or an ESP32-C3 echo board) over Bluetooth, USB, Web Serial, Wi-Fi or the iOS relay. Measures round-trip time.</p></a></li>
-      </ul>
-      <p class="muted">Source &amp; docs: <a href="https://github.com/abecadel/astrostm">github.com/abecadel/astrostm</a> · MIT licence</p>
+      <section class="tonight">
+        <h2>Tonight · <span id="date"></span></h2>
+        <p id="dark" class="big-line"></p>
+        <p id="moon"></p>
+        <p><span id="weather" class="muted">…</span></p>
+        <div id="clouds" class="clouds" aria-label="Cloud cover by hour"></div>
+      </section>
+
+      <section>
+        <h2>Worth watching</h2>
+        <ul id="picks" class="picks"></ul>
+        <p class="muted" id="planets-h"><b>Planets:</b> <span id="planets"></span></p>
+      </section>
+
+      <section>
+        <h2>Tools</h2>
+        <ul class="cards">
+          <li><a href="./tools/control/"><h2>Control</h2><p>Drive the telescope (or the simulator): GoTo with safety checks, jog pad, STOP.</p></a></li>
+          <li><a href="./tools/camera/"><h2>Camera diagnostics</h2><p>Can this phone's browser camera see enough stars for plate solving?</p></a></li>
+          <li><a href="./tools/link/"><h2>Link test</h2><p>Bluetooth / USB / Wi-Fi round-trip test against the box or an ESP32-C3.</p></a></li>
+        </ul>
+      </section>
+      <p class="muted">Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Ephemerides: astronomy-engine (MIT).
+        Source &amp; docs: <a href="https://github.com/abecadel/astrostm">github.com/abecadel/astrostm</a> · MIT licence</p>
     </main>
-    <script type="module">import { initNightMode } from "./src/ui.ts"; initNightMode();</script>
+    <script type="module">import { initTonightPage } from "./src/tonight.ts"; initTonightPage();</script>
   </body>
 </html>
